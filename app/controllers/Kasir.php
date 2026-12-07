@@ -1,0 +1,68 @@
+<?php
+declare(strict_types=1);
+
+class Kasir extends Controller {
+    public function __construct() {
+        Auth::requireRole(['owner', 'admin', 'kasir']);
+    }
+
+    public function index() {
+        $kasir   = $this->model('Kasir_model');
+        $antrean = $kasir->antrean();
+        $shift   = $kasir->shift();
+        $kas     = array_sum($shift);
+
+        $data = [
+            'layout' => 'kasir', 'bodyClass' => 'ks-body',
+            'title' => 'Kasir', 'css' => ['kasir'], 'js' => ['kasir'],
+            'antrean' => $antrean,
+            'split'   => count(array_filter($antrean, fn($o) => $o['split'] !== null)),
+            'lunas'   => $kasir->lunas(),
+            'kasJt'   => rtrim(rtrim(number_format($kas / 1000000, 2, ',', ''), '0'), ','),
+            'ksData'  => ['orders' => $antrean, 'shift' => $shift, 'lunas' => $kasir->lunas(), 'pajak' => PAJAK_SERVIS, 'bulat' => PEMBULATAN, 'bayar' => url('kasir/bayar'), 'struk' => url('kasir/struk'), 'loyalty' => url('kasir/loyalty'), 'minLoyalty' => LOYALTY_MIN_BELANJA],
+        ];
+
+        $this->view('templates/header', $data);
+        $this->view('kasir/index', $data);
+        $this->view('templates/footer', $data);
+    }
+
+    /* POST /kasir/bayar {id, via: Tunai|Debit|Online, diskon, bagian?, diterima} */
+    public function bayar() {
+        $in = $this->postJson();
+        $r = $this->model('Kasir_model')->bayar(
+            strtoupper(trim((string) ($in['id'] ?? ''))), (string) ($in['via'] ?? ''), (int) ($in['diskon'] ?? 0),
+            isset($in['bagian']) ? (int) $in['bagian'] : null, (int) ($in['diterima'] ?? 0)
+        );
+        if (is_string($r)) {
+            $this->json(['ok' => false, 'error' => $r], 422);
+        }
+        $this->json(['ok' => true] + $r);
+    }
+
+    /* POST /kasir/loyalty {id, kartu} — pasang kartu loyalty pada pesanan (kartu kosong = lepas) */
+    public function loyalty() {
+        $in = $this->postJson();
+        try {
+            $r = $this->model('Loyalty_model')->pasangDiKasir(
+                strtoupper(trim((string) ($in['id'] ?? ''))),
+                Loyalty_model::normal((string) ($in['kartu'] ?? ''))
+            );
+        } catch (Throwable $ex) {
+            error_log('[loyalty] ' . $ex->getMessage());
+            $this->json(['ok' => false, 'error' => 'Fitur loyalty card belum siap (jalankan database/loyalty.sql)'], 503);
+        }
+        is_string($r) ? $this->json(['ok' => false, 'error' => $r], 422) : $this->json($r);
+    }
+
+    /* GET /kasir/struk/{kode}/{id pembayaran}[?cetak=1] — struk checker (ringkas, 80 mm). */
+    public function struk($kode = '', $pid = 0) {
+        $s = $this->model('Kasir_model')->struk(strtoupper(trim((string) $kode)), (int) $pid);
+        if ($s === null) {
+            http_response_code(404);
+            exit('Struk tidak ditemukan');
+        }
+        $cetak = ($_GET['cetak'] ?? '') === '1';
+        $this->view('kasir/struk', ['s' => $s, 'cetak' => $cetak]);
+    }
+}

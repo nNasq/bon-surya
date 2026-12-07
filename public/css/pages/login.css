@@ -1,0 +1,132 @@
+/* Halaman login staf — papan menu restoran: peran & halamannya ditulis seperti daftar menu dengan titik-titik penghubung */
+body.lg {
+  --lg-maroon: #8a0707;
+  --lg-maroon-deep: #5e0f10;
+  --lg-amber: #ffae1a;
+  --lg-cream: #fff7f4;
+  --lg-ink: #2b170f;
+  --lg-ink-2: #5f4a41;
+  --lg-line: #e6cfc6;
+  --lg-err: #a40f0f;
+  --lg-ok: #1f6b3a;
+  background: var(--lg-cream);
+  color: var(--lg-ink);
+}
+
+.lg-wrap {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) minmax(360px, 6fr);
+}
+
+/* ---------- panel kiri: papan menu ---------- */
+.lg-panel {
+  background: var(--lg-maroon-deep);
+  color: #fff4ea;
+  padding: clamp(28px, 5vw, 72px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(32px, 8vh, 88px);
+}
+.lg-brand h1 {
+  font-size: clamp(40px, 5.2vw, 68px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--lg-amber);
+}
+.lg-brand p { margin-top: 12px; font-size: 15px; color: #e9cfc2; }
+
+.lg-dir summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 700;
+  padding-bottom: 14px;
+  border-bottom: 2px solid rgba(255, 244, 234, .35);
+}
+.lg-dir summary::-webkit-details-marker { display: none; }
+.lg-dir ul { list-style: none; margin-top: 8px; }
+.lg-dir li { padding: 14px 0 12px; }
+.lg-row { display: flex; align-items: baseline; gap: 10px; }
+.lg-row b { font-size: 20px; font-weight: 700; }
+.lg-dots { flex: 1; min-width: 24px; border-bottom: 2px dotted rgba(255, 244, 234, .45); transform: translateY(-4px); }
+.lg-row code { font: inherit; font-weight: 600; color: var(--lg-amber); }
+.lg-dir small { display: block; margin-top: 4px; font-size: 14px; color: #e9cfc2; line-height: 1.45; max-width: 46ch; }
+.lg-note { margin-top: 18px; font-size: 14px; line-height: 1.5; color: #e9cfc2; max-width: 46ch; }
+
+/* ---------- panel kanan: form ---------- */
+.lg-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  padding: clamp(28px, 5vw, 72px);
+}
+.lg-form { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 18px; }
+.lg-form h2 { font-size: 30px; font-weight: 800; letter-spacing: -.01em; }
+.lg-lead { color: var(--lg-ink-2); font-size: 15px; line-height: 1.5; margin-top: -8px; }
+
+.lg-msg { padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; line-height: 1.45; }
+.lg-msg--err { background: #fde8e6; color: var(--lg-err); border: 1px solid #f4b9b3; }
+.lg-msg--ok  { background: #e6f4ea; color: var(--lg-ok); border: 1px solid #b5dcc0; }
+
+.lg-field { display: flex; flex-direction: column; gap: 6px; }
+.lg-field > span:first-child { font-size: 14px; font-weight: 700; }
+.lg-field input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  font-size: 16px;               /* 16px agar iOS tidak zoom saat fokus */
+  background: #fff;
+  border: 2px solid var(--lg-line);
+  border-radius: 14px;
+  transition: border-color .15s;
+}
+.lg-field input:focus { border-color: var(--lg-maroon); outline: 3px solid rgba(255, 174, 26, .55); outline-offset: 1px; }
+.lg-pass { position: relative; display: block; }
+.lg-pass input { padding-right: 104px; }
+.lg-pass button {
+  position: absolute; top: 6px; right: 6px; bottom: 6px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 14px; font-weight: 700;
+  color: var(--lg-maroon);
+  background: var(--lg-cream);
+}
+.lg-pass button:hover { background: #fdebe6; }
+
+.lg-submit {
+  min-height: 54px;
+  margin-top: 4px;
+  border-radius: 14px;
+  background: var(--lg-maroon);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+}
+.lg-submit:hover { background: #a10a0a; }
+
+/* ---------- akun contoh (mode pengembangan) ---------- */
+.lg-dev { width: 100%; max-width: 400px; font-size: 14px; color: var(--lg-ink-2); border-top: 1px solid var(--lg-line); padding-top: 14px; }
+.lg-dev summary { cursor: pointer; font-weight: 700; color: var(--lg-ink); }
+.lg-dev p { margin: 10px 0; line-height: 1.45; }
+.lg-dev ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.lg-dev li button { padding: 8px 14px; border-radius: 999px; background: #fff; border: 1.5px solid var(--lg-line); font-weight: 700; color: var(--lg-ink); }
+.lg-dev li button:hover { border-color: var(--lg-maroon); }
+
+/* ---------- layar sempit: form lebih dulu terlihat, papan menu diringkas ---------- */
+@media (max-width: 899px) {
+  .lg-wrap { display: flex; flex-direction: column; min-height: 100dvh; }
+  .lg-panel { padding: 24px 20px 20px; gap: 18px; }
+  .lg-brand h1 { font-size: 40px; }
+  .lg-dir small, .lg-note { display: none; }
+  .lg-dir li { padding: 8px 0 6px; }
+  .lg-dir summary { font-size: 16px; }
+  .lg-main { flex: 1; justify-content: flex-start; padding: 28px 20px 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-field input { transition: none; }
+}

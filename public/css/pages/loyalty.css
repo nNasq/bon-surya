@@ -1,0 +1,71 @@
+/* Loyalty card — memakai gaya dasar voucher.css (statistik, modal, tombol ikon) */
+
+.ly-rules { display: flex; flex-direction: column; gap: 12px; }
+.ly-rules-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ly-rules-h h2 { font-size: 20px; font-weight: 800; margin: 0; }
+.ly-rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.ly-rule-list li { display: flex; align-items: center; gap: 12px; background: #fff7ea; border: 1px solid #fde3b0; border-radius: 16px; padding: 10px 16px 10px 12px; }
+.ly-rule-list .ly-ms { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--grad-accent); color: #fff; font-size: 20px; }
+.ly-rule-list b { display: block; font-size: 15px; font-weight: 800; color: #3a1a0c; }
+.ly-rule-list small { font-size: 13px; color: var(--ink-2); }
+.ly-note { font-size: 13px; color: var(--ink-2); margin: 0; }
+
+.ly-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+.ly-card { background: #fff; border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; border: 2px solid transparent; }
+.ly-card.has-reward { border-color: #ffc02a; }
+.ly-card.is-off { opacity: .72; }
+.ly-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ly-code { display: inline-block; font-size: 17px; font-weight: 800; letter-spacing: .06em; background: #fdebe6; color: #a83a00; padding: 4px 12px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.ly-who { display: block; margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.ly-who small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-top: 1px; }
+.ly-badge { font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 5px 12px; border-radius: 999px; white-space: nowrap; background: #dcf5e4; color: #14602f; }
+.ly-badge.off { background: #f1e6e1; color: var(--ink-2); }
+
+/* Stamp: 10 lingkaran (2 baris x 5) seperti kartu fisik */
+.ly-stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.ly-st { position: relative; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; border: 2px dashed #e6cfc5; color: #b89c90; font-size: 15px; font-weight: 800; background: #fffaf7; }
+.ly-st .ico { width: 55%; height: 55%; }
+.ly-st.is-on { border: 2px solid #e05a0c; background: radial-gradient(circle at 35% 30%, #ff9a4a, #e05a0c 70%); color: #fff; box-shadow: 0 3px 8px rgba(224, 90, 12, .28); }
+.ly-st.is-ms { border-color: #ffb21a; color: #d98a00; background: #fff7e0; border-style: solid; }
+.ly-st.is-ms.is-on { background: var(--grad-accent); border-color: #ff9500; color: #fff; box-shadow: 0 3px 10px rgba(255, 149, 0, .38); }
+.ly-st em { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 10px; font-weight: 800; background: #fff; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; line-height: 16px; white-space: nowrap; }
+.ly-stamps--lg { gap: 14px; margin: 14px 0 10px; }
+.ly-stamps--lg .ly-st { font-size: 18px; }
+.ly-stamps--lg .ly-st em { font-size: 11px; line-height: 18px; }
+
+.ly-prog { font-size: 14px; color: var(--ink-2); margin: 0; }
+.ly-prog b { color: var(--ink); }
+
+.ly-rw { display: flex; align-items: center; gap: 10px; background: #fff7e0; border: 1px solid #fde3b0; border-radius: 14px; padding: 8px 8px 8px 12px; font-size: 14px; font-weight: 700; color: #6e4300; }
+.ly-rw .ico { width: 20px; height: 20px; color: #d98a00; flex: none; }
+.ly-rw span { flex: 1; min-width: 0; }
+.ly-rw small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.ly-rw button { flex: none; }
+.ly-rw.done { background: #f6f1ee; border-color: var(--line); color: var(--ink-2); }
+.ly-rw.done .ico { color: var(--ink-2); }
+.ly-rw-list { display: flex; flex-direction: column; gap: 8px; }
+.ly-btn-sm { font-size: 13px; font-weight: 800; padding: 7px 14px; border-radius: 999px; background: var(--a-orange); color: #fff; border: 0; cursor: pointer; }
+.ly-btn-sm:disabled { opacity: .6; cursor: default; }
+
+.ly-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; font-size: 13px; color: var(--ink-2); }
+.ly-foot .vc-act { gap: 4px; }
+
+.ly-modal .modal-dialog { max-width: 560px; }
+.ly-modal h4 { font-size: 15px; font-weight: 800; margin: 20px 0 8px; color: #3a1a0c; }
+.ly-detail-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ly-detail-h h3 { margin: 0; letter-spacing: .05em; }
+.ly-detail-h p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+.ly-inline { display: flex; gap: 10px; }
+.ly-inline .fld { flex: 1; min-width: 0; }
+.ly-hist { display: flex; flex-direction: column; }
+.ly-hist-row { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ly-hist-row:last-child { border-bottom: 0; }
+.ly-hist-row b { font-weight: 800; }
+.ly-hist-row small { display: block; color: var(--ink-2); font-size: 12px; }
+.ly-hist-no { display: grid; place-items: center; height: 30px; border-radius: 999px; background: #fdebe6; color: #a83a00; font-weight: 800; font-size: 13px; }
+.ly-empty { color: var(--ink-2); font-size: 14px; margin: 0; }
+
+@media (max-width: 560px) {
+  .ly-grid { grid-template-columns: 1fr; }
+  .ly-inline { flex-direction: column; }
+}

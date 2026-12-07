@@ -1,0 +1,42 @@
+.struk { padding: 22px 18px; margin: 4px 0 14px; font-variant-numeric: tabular-nums; }
+.struk-h { text-align: center; padding-bottom: 14px; border-bottom: 2px dashed var(--fill-2); }
+.struk-h h1 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.struk-h p { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.struk-lunas { display: inline-block; margin-top: 10px; padding: 4px 16px; border: 2px solid var(--ink); border-radius: 8px; font-size: 13px; font-weight: 800; letter-spacing: .12em; transform: rotate(-3deg); }
+
+.struk-meta { margin: 14px 0; padding-bottom: 14px; border-bottom: 2px dashed var(--fill-2); font-size: 13px; }
+.struk-meta div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.struk-meta dt { font-weight: 500; color: var(--ink-2); }
+.struk-meta dd { font-weight: 700; text-align: right; margin: 0; }
+
+.struk-items { list-style: none; display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px; border-bottom: 2px dashed var(--fill-2); margin: 0 0 14px; }
+.struk-items li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.struk-items b { display: block; font-weight: 700; }
+.struk-items small { display: block; font-size: 12px; color: var(--ink-2); }
+.struk-items li > span { font-weight: 700; white-space: nowrap; }
+
+.struk-sum { font-size: 13px; color: var(--ink-2); }
+.struk-sum div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.struk-total { color: var(--ink); font-weight: 800; font-size: 17px; border-top: 1px solid var(--fill-2); margin-top: 4px; padding-top: 8px !important; }
+.struk-pay { margin-top: 12px; padding-top: 12px; border-top: 2px dashed var(--fill-2); }
+.struk-pay div { color: var(--ink); }
+.struk-foot { text-align: center; font-size: 12px; color: var(--ink-2); line-height: 1.5; margin: 18px 0 0; }
+.struk-actions { margin-bottom: 12px; }
+.struk-actions .app-btn { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+
+/* Saat dicetak / disimpan PDF: hanya struk yang tampil */
+@media print {
+  body { background: #fff !important; }
+  .topbar, .bottom-nav, .struk-actions, .struk-copy, #toast, .toast { display: none !important; }
+  .app { padding: 0 !important; max-width: none !important; }
+  .struk { box-shadow: none !important; border-radius: 0 !important; max-width: 80mm; margin: 0 auto; padding: 4mm; }
+}
+
+/* Info WiFi + kritik & saran: baris teks polos, sama gayanya dengan rincian struk */
+.struk-info { margin: 16px 0 0; padding-top: 14px; border-top: 2px dashed var(--fill-2); font-size: 13px; }
+.struk-info div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 3px 0; }
+.struk-info dt { font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.struk-info dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.struk-info a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.struk-copy { margin-left: 10px; padding: 0; background: none; border: 0; color: var(--orange); font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.struk-copy.ok { color: #1f8a4c; }

@@ -1,0 +1,64 @@
+/* Halaman admin Banner Promo. Gaya kartu banner sendiri ada di promo.css (dipakai bersama halaman customer). */
+.vc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.vc-stats .panel { display: flex; flex-direction: column; gap: 2px; }
+.vc-stats small { font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.vc-stats b { font-size: 32px; font-weight: 800; color: #3a1a0c; line-height: 1.15; }
+.vc-stats span { font-size: 13px; color: var(--ink-2); }
+.vc-stats i { font-style: normal; }
+.vc-sw { display: flex !important; align-items: center; justify-content: space-between; margin-top: 18px !important; }
+.vc-sw > span:first-child { font-size: 15px; color: var(--ink); }
+
+.bn-hint { margin: 16px 2px 0; font-size: 14px; color: var(--ink-2); }
+.bn-panel { padding: 8px 24px; margin-top: 16px; }
+.bn-row { display: grid; grid-template-columns: auto minmax(240px, 380px) minmax(150px, 1fr) auto; gap: 18px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.bn-row:last-child { border-bottom: 0; }
+.bn-row.is-off .bn-prev { opacity: .45; filter: grayscale(.6); }
+.bn-order { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.bn-order b { font-size: 15px; font-weight: 800; color: var(--ink-2); }
+.bn-order button { display: grid; place-items: center; width: 32px; height: 28px; border-radius: 8px; font-size: 18px; color: #5f3a2c; }
+.bn-order button:hover:not(:disabled) { background: #fdebe6; }
+.bn-order button:disabled { opacity: .25; cursor: default; }
+.bn-order .up .ico { transform: rotate(-90deg); }
+.bn-order .down .ico { transform: rotate(90deg); }
+.bn-prev .promo { min-height: 0; }
+.bn-prev .promo h2 { font-size: 19px; max-width: 80%; }
+.bn-prev .promo-art { font-size: 84px; }
+.bn-meta small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+.bn-st { display: inline-flex; align-items: center; font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 5px 12px; border-radius: 999px; white-space: nowrap; }
+.bn-st--tayang { background: #dcf5e4; color: #14602f; }
+.bn-st--nonaktif, .bn-st--kedaluwarsa { background: #f1e6e1; color: var(--ink-2); }
+.bn-st--terjadwal { background: #fde3b0; color: #6e4300; }
+.bn-act { display: flex; align-items: center; gap: 10px; }
+.bn-act button.bn-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-size: 22px; color: #5f3a2c; }
+.bn-act button.bn-ic:hover { background: #fdebe6; }
+.bn-act button.bn-ic.del:hover { color: var(--a-red); }
+.bn-act .switch[data-ro] { opacity: .5; pointer-events: none; }
+
+.bn-modal .modal-dialog { max-width: 540px; }
+.bn-modal .modal-body { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.bn-modal .flash { margin-top: 10px; }
+.bn-live { margin: 14px 0 4px; }
+.bn-live .promo { min-height: 0; }
+.bn-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; margin-top: 6px; }
+.bn-icons button { display: grid; place-items: center; height: 46px; border-radius: 12px; font-size: 22px; background: #fbeeea; color: #5f3a2c; border: 2px solid transparent; }
+.bn-icons button.is-on { border-color: #a83a00; background: #fdebe6; color: #a83a00; }
+.bn-themes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.bn-themes button { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px 0 8px; border-radius: 999px; background: #fbeeea; font-size: 14px; font-weight: 700; border: 2px solid transparent; }
+.bn-themes button i { width: 26px; height: 26px; border-radius: 50%; display: block; }
+.bn-themes button.is-on { border-color: #a83a00; }
+.bn-sw-merah { background: linear-gradient(135deg, #a8140f, #780505); }
+.bn-sw-emas { background: linear-gradient(135deg, #ffc02a, #ff9500); }
+.bn-sw-hijau { background: linear-gradient(135deg, #1f8a45, #14532d); }
+.bn-sw-cokelat { background: linear-gradient(135deg, #7a4224, #3e1f0e); }
+.bn-note { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+
+@media (max-width: 1100px) {
+  .bn-row { grid-template-columns: auto 1fr; }
+  .bn-meta, .bn-act { grid-column: 1 / -1; }
+  .bn-act { justify-content: flex-end; }
+}
+@media (max-width: 560px) {
+  .bn-panel { padding: 4px 16px; }
+  .bn-row { grid-template-columns: 1fr; gap: 12px; }
+  .bn-order { flex-direction: row; justify-content: flex-start; }
+}

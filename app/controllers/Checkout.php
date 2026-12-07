@@ -1,0 +1,44 @@
+<?php
+declare(strict_types=1);
+
+class Checkout extends Controller {
+    public function __construct() {
+        CustomerSession::wajib();
+    }
+
+    public function index() {
+        $cartModel = $this->model('Cart_model');
+        if ($cartModel->tunaiMenunggu() && !$cartModel->batalkanTunai()) {
+            $cartModel->selesaikanTunai();       // sudah dilunasi kasir: lanjut ke Status
+            redirect('status');
+        }
+
+        $meja  = meja();
+        $lines = $cartModel->lines();
+        $sum   = $cartModel->summary($lines);
+        if ($sum['items'] === 0) {
+            redirect('cart');
+        }
+        $metode = [
+            ['qris', 'qr', 'QRIS Instant', 'GoPay, OVO, ShopeePay, BCA Mobile, dll', 'Instan'],
+            ['kartu', 'card', 'Kartu Debit / Kredit', 'Mesin EDC dibawa pelayan ke Meja ' . $meja, ''],
+            ['tunai', 'cash', 'Bayar Tunai', 'Selesaikan transaksi langsung di kasir resto', ''],
+        ];
+
+        $flash = (string) ($_SESSION['voucher_flash'] ?? '');
+        unset($_SESSION['voucher_flash']);
+
+        $data = [
+            'layout' => 'customer', 'bodyClass' => 'wide cols',
+            'title' => 'Checkout', 'css' => ['cart'], 'js' => ['cart'],
+            'meja' => $meja, 'lines' => $lines, 'sum' => $sum, 'metode' => $metode,
+            'kartu' => $cartModel->loyalty(),
+            'voucherPesan' => $flash !== '' ? $flash : (string) ($sum['voucher_gagal'] ?? ''),
+            'topTitle' => 'Konfirmasi Checkout', 'topBack' => url('cart'),
+        ];
+
+        $this->view('templates/header', $data);
+        $this->view('checkout/index', $data);
+        $this->view('templates/footer', $data);
+    }
+}

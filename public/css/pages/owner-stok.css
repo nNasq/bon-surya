@@ -1,0 +1,87 @@
+/* Owner: Manajemen Persediaan, Varian & Add-ons, Monitoring, Hak Akses per pengguna.
+   Memakai komponen bersama dari admin.css & persediaan.css (kartu, tabel, modal, tombol). */
+body.ow .stat-row--4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+body.ow .panel, body.ow .dm-filter { border-radius: 26px; }
+body.ow .panel-h { font-size: 24px; font-weight: 600; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+body.ow .modal { color: var(--ink); }
+
+.os-eyebrow { display: block; font-size: 14px; font-weight: 700; letter-spacing: .06em; color: var(--o-rust); margin-bottom: 4px; }
+.os-lead { color: var(--ink-2); font-size: 17px; margin-top: 8px; max-width: 720px; }
+.os-hint { background: #fff4df; color: #6e4300; border-radius: 16px; padding: 14px 20px; font-size: 15px; }
+.os-note { color: var(--ink-2); font-size: 14px; margin-top: 12px; }
+.os-more { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--o-rust); }
+.ow-nav a { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ow-badge { font-style: normal; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: var(--o-red); color: #fff; font-size: 13px; font-weight: 700; display: inline-grid; place-items: center; }
+.ow-head .ow-actions a.ow-btn { text-decoration: none; }
+.ow-head .vr-sum { align-self: center; }
+
+/* ---- tabel persediaan ---- */
+.os-table { background: #fff; border-radius: 26px; box-shadow: var(--shadow); overflow: hidden; }
+.os-th, .os-tr { display: grid; grid-template-columns: minmax(190px, 2fr) .8fr 1fr .9fr 1.2fr 2.2fr; gap: 12px; align-items: center; padding: 0 28px; }
+.os-th { background: #fdebe6; height: 62px; font-size: 14px; font-weight: 700; letter-spacing: .03em; color: #5f3a2c; }
+.os-tr { min-height: 88px; border-bottom: 1px solid var(--line); }
+.os-tr.is-hid .ps-nm b { color: #8b8480; }
+.os-tr.is-low .ps-qty b { color: var(--a-amber); }
+.os-tr.is-out .ps-qty b { color: var(--a-red); }
+.os-min { display: flex; align-items: center; gap: 8px; }
+.os-min input { width: 84px; height: 42px; border-radius: 12px; border: 2px solid transparent; background: #fbeeea; padding: 0 10px; font-size: 17px; font-weight: 700; text-align: center; color: var(--ink); }
+.os-min input:focus { border-color: var(--o-orange); outline: 0; }
+.os-min small { color: var(--ink-2); font-size: 13px; }
+
+/* ---- laporan ---- */
+.os-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.os-sum > div { background: var(--fill); border-radius: 18px; padding: 14px 18px; }
+.os-sum small { display: block; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.os-sum b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.mo-tbl tfoot td { border-top: 2px solid var(--line); background: #fff8f5; padding-top: 14px; }
+.os-quiet td { opacity: .55; }
+.os-chip { display: inline-block; min-width: 38px; text-align: center; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+
+/* ---- menu paling sering habis ---- */
+.os-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.os-rank li { display: grid; grid-template-columns: 42px 1fr auto; gap: 14px; align-items: center; }
+.os-no { width: 42px; height: 42px; border-radius: 50%; background: var(--fill); color: var(--o-rust); font-weight: 800; display: grid; place-items: center; }
+.os-rank li:first-child .os-no { background: var(--o-red); color: #fff; }
+.os-rk b { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.os-rk small { display: block; color: var(--ink-2); font-size: 13px; margin: 2px 0 6px; }
+.os-bar { display: block; height: 10px; border-radius: 99px; background: #f4e3dc; overflow: hidden; }
+.os-bar i { display: block; height: 100%; border-radius: 99px; background: var(--o-orange); }
+.os-kali { font-size: 15px; color: var(--ink-2); }
+.os-kali b { font-size: 28px; color: var(--ink); }
+
+/* ---- varian: tombol kelola ---- */
+.os-vr { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
+.os-card header { align-items: center; flex-wrap: wrap; }
+.os-card header .os-btn { margin-left: auto; }
+.os-btn { height: 34px; padding: 0 12px; border-radius: 10px; background: #fdebe6; color: #7a2c00; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.os-btn:hover { background: var(--o-orange); color: #fff; }
+.os-btn--del { background: #fde0da; color: #b3141b; }
+.os-btn--del:hover { background: var(--o-red); color: #fff; }
+.os-gact { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.vr-grp h3 { width: 100%; }
+.os-vr .vr-opts li { grid-template-columns: 1fr auto auto auto; }
+.os-oact { display: inline-flex; gap: 6px; }
+
+/* ---- hak akses per pengguna ---- */
+.ow-uacc table { min-width: 980px; }
+.ow-uacc th.c, .ow-uacc td.c { text-align: center; padding: 14px 10px; }
+.ow-uacc td small { display: block; color: var(--ink-2); font-size: 13px; }
+.ow-uh { vertical-align: bottom; white-space: normal !important; min-width: 86px; font-size: 12px !important; line-height: 1.25; }
+.ow-cb { position: relative; display: inline-block; width: 28px; height: 28px; margin: 0; cursor: pointer; }
+.ow-cb input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
+.ow-cb span { position: absolute; inset: 0; border-radius: 8px; border: 2px solid #d9c3ba; background: #fff; transition: background .12s, border-color .12s; }
+.ow-cb input:checked + span { background: var(--o-ok); border-color: var(--o-ok); }
+.ow-cb input:checked + span::after { content: ''; position: absolute; left: 8px; top: 3px; width: 6px; height: 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.ow-cb input:focus-visible + span { outline: 3px solid #f5a31a; outline-offset: 2px; }
+.ow-cb input:disabled + span { opacity: .5; }
+.ow-cb.is-khusus::before { content: ''; position: absolute; right: -5px; top: -5px; width: 11px; height: 11px; border-radius: 50%; background: var(--o-orange); border: 2px solid #fff; z-index: 1; }
+.ow-perm:disabled { opacity: .7; cursor: default; }
+
+@media (max-width: 1100px) {
+  .os-th { display: none; }
+  .os-tr { grid-template-columns: 1fr 1fr; padding: 16px 20px; gap: 10px 16px; }
+  .os-tr .ps-act { grid-column: 1 / -1; }
+  .os-vr { grid-template-columns: 1fr; }
+}
+
+.ow-soon { display: block; font-style: normal; font-weight: 600; font-size: 11px; color: var(--o-red); margin-top: 3px; }

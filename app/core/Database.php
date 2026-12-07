@@ -1,0 +1,58 @@
+<?php
+declare(strict_types=1);
+
+/** Koneksi PostgreSQL (PDO), dibuat sekali per request. */
+function db(): PDO
+{
+    static $pdo = null;
+    if ($pdo === null) {
+        $dsn = 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME;
+        $pdo = new PDO($dsn, DB_USER, DB_PASS, [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ]);
+        $pdo->exec("SET TIME ZONE 'Asia/Jakarta'");
+    }
+    return $pdo;
+}
+
+/** Ambil banyak baris. */
+function db_all(string $sql, array $params = []): array
+{
+    $st = db()->prepare($sql);
+    $st->execute($params);
+    return $st->fetchAll();
+}
+
+/** Ambil satu baris (atau null). */
+function db_one(string $sql, array $params = []): ?array
+{
+    $st = db()->prepare($sql);
+    $st->execute($params);
+    $r = $st->fetch();
+    return $r === false ? null : $r;
+}
+
+/** Ambil satu nilai (kolom pertama baris pertama), atau null. */
+function db_val(string $sql, array $params = []): mixed
+{
+    $st = db()->prepare($sql);
+    $st->execute($params);
+    $v = $st->fetchColumn();
+    return $v === false ? null : $v;
+}
+
+/** Jalankan INSERT/UPDATE/DELETE, kembalikan jumlah baris terpengaruh. */
+function db_exec(string $sql, array $params = []): int
+{
+    $st = db()->prepare($sql);
+    $st->execute($params);
+    return $st->rowCount();
+}
+
+/** Placeholder untuk klausa IN: db_in([1,2,3]) -> '?,?,?' */
+function db_in(array $values): string
+{
+    return implode(',', array_fill(0, max(1, count($values)), '?'));
+}

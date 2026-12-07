@@ -1,0 +1,36 @@
+/* Banner promo (halaman Pilih Menu customer + pratinjau di /admin/banner). Isi diatur admin. */
+.promo-wrap { position: relative; margin-bottom: 14px; }
+.promo-track {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+}
+.promo-track::-webkit-scrollbar { display: none; }
+
+.promo {
+  position: relative; overflow: hidden; flex: 0 0 100%; scroll-snap-align: start;
+  background: var(--grad-dark); color: var(--on-dark);
+  border-radius: var(--r-xl); padding: 18px 20px; min-height: 112px;
+}
+.promo-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
+.promo-tag { background: var(--accent); color: var(--on-accent); padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+.promo h2 { font-size: clamp(18px, 5.8vw, 24px); line-height: 1.15; font-weight: 800; max-width: 82%; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.promo p { margin-top: 10px; font-size: 12px; color: rgba(255,255,255,.75); max-width: 74%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.promo-art { position: absolute; right: 8px; bottom: -12px; font-size: 112px; color: rgba(255,255,255,.14); line-height: 1; pointer-events: none; }
+
+/* Tema warna (dipilih admin). "merah" = tampilan bawaan. */
+.promo--hijau   { background: linear-gradient(135deg, #1f8a45 0%, #14532d 100%); }
+.promo--cokelat { background: linear-gradient(135deg, #7a4224 0%, #3e1f0e 100%); }
+.promo--emas    { background: var(--grad-accent); color: #3a1a0c; }
+.promo--emas .promo-tag { background: #3a1a0c; color: #fff; }
+.promo--emas p { color: rgba(58,26,12,.75); }
+.promo--emas .promo-art { color: rgba(58,26,12,.12); }
+
+.promo-dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.promo-dots button { width: 7px; height: 7px; border-radius: 50%; background: var(--fill-2); padding: 0; transition: width .2s, background .2s; }
+.promo-dots button.is-on { width: 20px; border-radius: 4px; background: var(--dark); }
+
+@media (min-width: 700px) {
+  body.wide .promo h2 { font-size: 30px; max-width: 60%; }
+  body.wide .promo p { max-width: 60%; }
+}
+@media (prefers-reduced-motion: reduce) { .promo-track { scroll-behavior: auto; } }
