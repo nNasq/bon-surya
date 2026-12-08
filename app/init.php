@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 require_once __DIR__ . '/core/Constants.php';
@@ -26,12 +25,10 @@ set_exception_handler(function (Throwable $ex): void {
        menampilkan pesan galat yang sebenarnya, bukan "Unexpected token '<'" */
     if (isset($_SERVER['HTTP_X_CSRF_TOKEN']) || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) {
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['ok' => false, 'error' => APP_DEBUG ? $ex->getMessage() : 'Terjadi kesalahan di server, coba lagi (kode ' . $errId . ')'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => false, 'error' => (APP_DEBUG || SHOW_ERROR_DETAIL) ? $ex->getMessage() : 'Terjadi kesalahan di server, coba lagi (kode ' . $errId . ')'], JSON_UNESCAPED_UNICODE);
         return;
     }
-    $detail = (APP_DEBUG || getenv('SHOW_ERRORS') === '1')
-        ? $ex->getMessage() . ' @ ' . basename($ex->getFile()) . ':' . $ex->getLine()
-        : '';
+    $detail = (APP_DEBUG || SHOW_ERROR_DETAIL) ? get_class($ex) . ': ' . $ex->getMessage() . ' @ ' . basename($ex->getFile()) . ':' . $ex->getLine() : '';
     $title  = 'Terjadi kesalahan';
     $css    = ['menu'];
     $layout = 'customer';

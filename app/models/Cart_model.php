@@ -286,6 +286,7 @@ class Cart_model
         $metodeDb = ['qris' => 'qris', 'kartu' => 'card', 'tunai' => 'cash'][$metode] ?? 'qris';
 
         $pdo = db();
+        $logStok = [];     // riwayat stok ditulis SETELAH commit (di luar transaksi) supaya kegagalannya tak bisa merusak pesanan
         try {
             $pdo->beginTransaction();
 
@@ -339,7 +340,7 @@ class Cart_model
 
                 $sisa = db_val('UPDATE pbl_menu SET stock_qty = GREATEST(stock_qty - 1, 0) WHERE id = ? AND stock_qty IS NOT NULL RETURNING stock_qty', [$mid]);
                 if ($sisa !== null) {
-                    Stok_model::catatAman($mid, (int) $sisa + 1, (int) $sisa, 'pesanan', 'terjual');   // tercatat untuk laporan stok keluar
+                    $logStok[] = [$mid, (int) $sisa + 1, (int) $sisa];   // dicatat untuk laporan stok keluar, setelah commit
                 }
             }
 
@@ -368,6 +369,10 @@ class Cart_model
                 $pdo->rollBack();
             }
             throw $ex;
+        }
+
+        foreach ($logStok as [$mid, $lama, $baru]) {
+            Stok_model::catatAman($mid, $lama, $baru, 'pesanan', 'terjual');
         }
 
         if ($tahan) {

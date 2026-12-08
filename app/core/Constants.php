@@ -73,3 +73,7 @@ define('SESSION_DB', getenv('SESSION_DRIVER') === 'db' || (bool) getenv('VERCEL'
 /* ===== MIDTRANS (payment gateway QRIS) ===== */
 define('MIDTRANS_SERVER_KEY', trim((string) getenv('MIDTRANS_SERVER_KEY')));   // isi lewat environment variable, jangan ditulis di kode
 define('MIDTRANS_BASE_URL', rtrim(trim((string) getenv('MIDTRANS_BASE_URL')) ?: 'https://api.sandbox.midtrans.com', '/'));   // sandbox. Produksi: https://api.midtrans.com
+
+/* Diagnosa sementara: isi environment variable SHOW_ERROR_DETAIL=1 di Vercel agar halaman error menampilkan pesan aslinya.
+ * Gunakan hanya untuk mencari penyebab error, lalu HAPUS variabelnya (pesan error bisa membocorkan struktur database). */
+define('SHOW_ERROR_DETAIL', getenv('SHOW_ERROR_DETAIL') === '1');
