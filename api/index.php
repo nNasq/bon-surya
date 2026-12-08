@@ -11,4 +11,4 @@ if (str_starts_with($path, '/api/index.php')) {
 $_GET['url'] = trim($path, '/');            // sama seperti public/router.php
 $_SERVER['SCRIPT_NAME'] = '/index.php';     // BASEURL = root domain
 
-require __DIR__ . '/../public/index.php';
+require __DIR__ . '/../app/web.php';
