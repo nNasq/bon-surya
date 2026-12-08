@@ -19,19 +19,33 @@ function db(): PDO
     return $pdo;
 }
 
+/** Jalankan query; kegagalan PERTAMA (penyebab asli, bukan efek susulan 25P02) dicatat supaya tetap terlihat
+ *  meski ada kode yang menelan exception di dalam transaksi. Ditampilkan di halaman error saat SHOW_ERROR_DETAIL=1. */
+function db_run(string $sql, array $params = []): PDOStatement
+{
+    try {
+        $st = db()->prepare($sql);
+        $st->execute($params);
+        return $st;
+    } catch (PDOException $e) {
+        if (!isset($GLOBALS['__db_first_error']) && !str_contains($e->getMessage(), '25P02')) {
+            $GLOBALS['__db_first_error'] = $e->getMessage() . ' || SQL: ' . preg_replace('/\s+/', ' ', mb_substr($sql, 0, 300));
+        }
+        throw $e;
+    }
+}
+
 /** Ambil banyak baris. */
 function db_all(string $sql, array $params = []): array
 {
-    $st = db()->prepare($sql);
-    $st->execute($params);
+    $st = db_run($sql, $params);
     return $st->fetchAll();
 }
 
 /** Ambil satu baris (atau null). */
 function db_one(string $sql, array $params = []): ?array
 {
-    $st = db()->prepare($sql);
-    $st->execute($params);
+    $st = db_run($sql, $params);
     $r = $st->fetch();
     return $r === false ? null : $r;
 }
@@ -39,8 +53,7 @@ function db_one(string $sql, array $params = []): ?array
 /** Ambil satu nilai (kolom pertama baris pertama), atau null. */
 function db_val(string $sql, array $params = []): mixed
 {
-    $st = db()->prepare($sql);
-    $st->execute($params);
+    $st = db_run($sql, $params);
     $v = $st->fetchColumn();
     return $v === false ? null : $v;
 }
@@ -48,8 +61,7 @@ function db_val(string $sql, array $params = []): mixed
 /** Jalankan INSERT/UPDATE/DELETE, kembalikan jumlah baris terpengaruh. */
 function db_exec(string $sql, array $params = []): int
 {
-    $st = db()->prepare($sql);
-    $st->execute($params);
+    $st = db_run($sql, $params);
     return $st->rowCount();
 }
 

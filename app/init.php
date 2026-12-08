@@ -16,6 +16,7 @@ require_once __DIR__ . '/core/MediaStore.php';
 set_exception_handler(function (Throwable $ex): void {
     /* Kode galat pendek: tampil di layar & ikut tercatat di log (Vercel > Logs), jadi penyebab asli mudah dicari tanpa membuka detail ke pengunjung */
     $errId = strtoupper(bin2hex(random_bytes(3)));
+    if (isset($GLOBALS['__db_first_error'])) { error_log('[' . APP_NAME . '] #' . $errId . ' kegagalan pertama: ' . $GLOBALS['__db_first_error']); }
     error_log('[' . APP_NAME . '] #' . $errId . ' ' . ($_SERVER['REQUEST_METHOD'] ?? '-') . ' ' . ($_SERVER['REQUEST_URI'] ?? '-') . ' → '
         . get_class($ex) . ': ' . $ex->getMessage() . ' @ ' . $ex->getFile() . ':' . $ex->getLine());
     if (!headers_sent()) {
@@ -28,7 +29,7 @@ set_exception_handler(function (Throwable $ex): void {
         echo json_encode(['ok' => false, 'error' => (APP_DEBUG || SHOW_ERROR_DETAIL) ? $ex->getMessage() : 'Terjadi kesalahan di server, coba lagi (kode ' . $errId . ')'], JSON_UNESCAPED_UNICODE);
         return;
     }
-    $detail = (APP_DEBUG || SHOW_ERROR_DETAIL) ? get_class($ex) . ': ' . $ex->getMessage() . ' @ ' . basename($ex->getFile()) . ':' . $ex->getLine() : '';
+    $detail = (APP_DEBUG || SHOW_ERROR_DETAIL) ? get_class($ex) . ': ' . $ex->getMessage() . ' @ ' . basename($ex->getFile()) . ':' . $ex->getLine() . (isset($GLOBALS['__db_first_error']) ? "\nKEGAGALAN PERTAMA: " . $GLOBALS['__db_first_error'] : '') : '';
     $title  = 'Terjadi kesalahan';
     $css    = ['menu'];
     $layout = 'customer';
