@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 require_once __DIR__ . '/core/Constants.php';
@@ -28,7 +29,9 @@ set_exception_handler(function (Throwable $ex): void {
         echo json_encode(['ok' => false, 'error' => APP_DEBUG ? $ex->getMessage() : 'Terjadi kesalahan di server, coba lagi (kode ' . $errId . ')'], JSON_UNESCAPED_UNICODE);
         return;
     }
-    $detail = APP_DEBUG ? $ex->getMessage() : '';
+    $detail = (APP_DEBUG || getenv('SHOW_ERRORS') === '1')
+        ? $ex->getMessage() . ' @ ' . basename($ex->getFile()) . ':' . $ex->getLine()
+        : '';
     $title  = 'Terjadi kesalahan';
     $css    = ['menu'];
     $layout = 'customer';
