@@ -165,7 +165,7 @@ CREATE TABLE IF NOT EXISTS pbl_tables (
     table_number VARCHAR(10) NOT NULL UNIQUE,
     section      VARCHAR(30) NULL,
     capacity     INTEGER     NOT NULL DEFAULT 4 CHECK (capacity > 0),
-    status       VARCHAR(10) NOT NULL DEFAULT 'kosong',          -- kosong | terisi | makan
+    status       VARCHAR(20) NOT NULL DEFAULT 'available',       -- available | occupied | ready_to_serve | eating | delayed
     waiter_id    INTEGER     NULL REFERENCES pbl_users (id) ON DELETE SET NULL,
     qr_token     VARCHAR(64) NULL UNIQUE,                        -- cadangan untuk QR lama
     unique_code  VARCHAR(12) NOT NULL DEFAULT pbl_random_code(8) CONSTRAINT pbl_tables_unique_code_key UNIQUE
