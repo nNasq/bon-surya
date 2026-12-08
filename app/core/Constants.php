@@ -71,5 +71,5 @@ define('SESSION_DB', getenv('SESSION_DRIVER') === 'db' || (bool) getenv('VERCEL'
 })();
 
 /* ===== MIDTRANS (payment gateway QRIS) ===== */
-define('MIDTRANS_SERVER_KEY', getenv('MIDTRANS_SERVER_KEY') ?: '');   // isi lewat environment variable, jangan ditulis di kode
-define('MIDTRANS_BASE_URL', getenv('MIDTRANS_BASE_URL') ?: 'https://api.sandbox.midtrans.com');   // sandbox. Produksi: https://api.midtrans.com
+define('MIDTRANS_SERVER_KEY', trim((string) getenv('MIDTRANS_SERVER_KEY')));   // isi lewat environment variable, jangan ditulis di kode
+define('MIDTRANS_BASE_URL', rtrim(trim((string) getenv('MIDTRANS_BASE_URL')) ?: 'https://api.sandbox.midtrans.com', '/'));   // sandbox. Produksi: https://api.midtrans.com

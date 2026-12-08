@@ -3,12 +3,6 @@ declare(strict_types=1);
 
 class Midtrans
 {
-    /** True bila server key sudah diisi (environment variable MIDTRANS_SERVER_KEY). */
-    public static function tersedia(): bool
-    {
-        return MIDTRANS_SERVER_KEY !== '' && MIDTRANS_SERVER_KEY !== 'ISI_SERVER_KEY_SANDBOX_DI_SINI';
-    }
-
     private static function call(string $method, string $path, ?array $body = null): array
     {
         if (MIDTRANS_SERVER_KEY === '' || MIDTRANS_SERVER_KEY === 'ISI_SERVER_KEY_SANDBOX_DI_SINI') {
@@ -18,6 +12,7 @@ class Midtrans
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CUSTOMREQUEST  => $method,
+            CURLOPT_CONNECTTIMEOUT => 8,
             CURLOPT_TIMEOUT        => 15,
             CURLOPT_HTTPHEADER     => [
                 'Accept: application/json',
@@ -34,8 +29,18 @@ class Midtrans
             curl_close($ch);
             throw new RuntimeException('Midtrans tidak terjangkau: ' . $err);
         }
+        $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-        return json_decode((string) $res, true) ?: [];
+        $json = json_decode((string) $res, true);
+        if (!is_array($json)) {
+            throw new RuntimeException('Midtrans membalas bukan JSON (HTTP ' . $http . '): ' . mb_substr(strip_tags((string) $res), 0, 200));
+        }
+        /* 401 = server key salah / tertukar sandbox<->production. Pesan Midtrans ikut dicatat supaya mudah dilacak di log. */
+        if ($http === 401 || $http === 403) {
+            throw new RuntimeException('Midtrans menolak server key (HTTP ' . $http . '): ' . ($json['status_message'] ?? $json['error_messages'][0] ?? 'tanpa pesan')
+                . ' — pastikan MIDTRANS_SERVER_KEY & MIDTRANS_BASE_URL cocok (sandbox / production)');
+        }
+        return $json;
     }
 
     /** Buat QRIS untuk satu pesanan. Mengembalikan URL gambar QR (PNG) dari Midtrans. */

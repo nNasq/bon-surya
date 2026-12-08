@@ -14,7 +14,10 @@ require_once __DIR__ . '/core/MediaStore.php';
 
 /* Error tak tertangani (mis. database mati) -> halaman 500 yang ramah, detail hanya di log */
 set_exception_handler(function (Throwable $ex): void {
-    error_log('[' . APP_NAME . '] ' . get_class($ex) . ': ' . $ex->getMessage() . ' @ ' . $ex->getFile() . ':' . $ex->getLine());
+    /* Kode galat pendek: tampil di layar & ikut tercatat di log (Vercel > Logs), jadi penyebab asli mudah dicari tanpa membuka detail ke pengunjung */
+    $errId = strtoupper(bin2hex(random_bytes(3)));
+    error_log('[' . APP_NAME . '] #' . $errId . ' ' . ($_SERVER['REQUEST_METHOD'] ?? '-') . ' ' . ($_SERVER['REQUEST_URI'] ?? '-') . ' → '
+        . get_class($ex) . ': ' . $ex->getMessage() . ' @ ' . $ex->getFile() . ':' . $ex->getLine());
     if (!headers_sent()) {
         http_response_code(500);
     }
@@ -22,7 +25,7 @@ set_exception_handler(function (Throwable $ex): void {
        menampilkan pesan galat yang sebenarnya, bukan "Unexpected token '<'" */
     if (isset($_SERVER['HTTP_X_CSRF_TOKEN']) || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) {
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['ok' => false, 'error' => APP_DEBUG ? $ex->getMessage() : 'Terjadi kesalahan di server, coba lagi'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => false, 'error' => APP_DEBUG ? $ex->getMessage() : 'Terjadi kesalahan di server, coba lagi (kode ' . $errId . ')'], JSON_UNESCAPED_UNICODE);
         return;
     }
     $detail = APP_DEBUG ? $ex->getMessage() : '';

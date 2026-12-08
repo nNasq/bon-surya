@@ -76,6 +76,6 @@
   </main>
 
   <div class="action-bar above-nav">
-    <a class="btn-main" id="payBtn" href="<?= e(url(['qris' => 'payment', 'kartu' => 'payment/debit', 'tunai' => 'payment/tunai'][$metode[0][0]] ?? 'payment')) ?>"><span>Pesan &amp; Bayar Sekarang</span><b><?= rp($sum['total']) ?></b></a>
+    <a class="btn-main" id="payBtn" href="<?= e(url('payment')) ?>"><span>Pesan &amp; Bayar Sekarang</span><b><?= rp($sum['total']) ?></b></a>
   </div>
   <?php partial('templates/bottom_nav', ['active' => 'pesanan']); ?>

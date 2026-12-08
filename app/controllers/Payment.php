@@ -33,11 +33,12 @@ class Payment extends Controller {
         if (!$q || $q['ref'] !== $kode) {
             try {
                 $_SESSION['qris'] = ['ref' => $kode, 'url' => Midtrans::buatQris($kode, (int) $cart['total'], (int) ceil($sisa / 60))];
-            } catch (Throwable $ex) {
-                /* Midtrans belum dikonfigurasi / tidak terjangkau: kembali ke checkout dengan pesan ramah, bukan halaman 500 */
-                error_log('[Midtrans] ' . $ex->getMessage());
+            } catch (Throwable $e) {
+                /* Midtrans bermasalah (server key belum diisi / salah, gangguan jaringan): jangan jatuhkan halaman ke error 500,
+                   catat penyebab aslinya di log dan kembalikan pelanggan ke checkout supaya bisa memilih Debit / Tunai. */
+                error_log('[Midtrans] gagal membuat QRIS: ' . $e->getMessage());
                 unset($_SESSION['qris'], $_SESSION['pay_until']);
-                $_SESSION['bayar_flash'] = 'QRIS sedang tidak tersedia. Silakan pilih Kartu Debit atau Bayar Tunai.';
+                $_SESSION['bayar_flash'] = 'QRIS sedang tidak bisa dipakai. Silakan pilih Kartu Debit atau Bayar Tunai.';
                 redirect('checkout');
             }
         }
