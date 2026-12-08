@@ -62,6 +62,7 @@
     </section>
 
     <div class="sec-head"><h2><i data-ico="cash"></i> Metode Pembayaran</h2><small>Pilih salah satu</small></div>
+    <?php if (!empty($bayarPesan)): ?><p class="flash-v" role="alert"><?= e($bayarPesan) ?></p><?php endif; ?>
     <div class="methods" id="methods">
       <?php foreach ($metode as $i => [$k, $ic, $nama, $ket, $badge]): ?>
         <label class="app-card method">
@@ -75,6 +76,6 @@
   </main>
 
   <div class="action-bar above-nav">
-    <a class="btn-main" id="payBtn" href="<?= e(url('payment')) ?>"><span>Pesan &amp; Bayar Sekarang</span><b><?= rp($sum['total']) ?></b></a>
+    <a class="btn-main" id="payBtn" href="<?= e(url(['qris' => 'payment', 'kartu' => 'payment/debit', 'tunai' => 'payment/tunai'][$metode[0][0]] ?? 'payment')) ?>"><span>Pesan &amp; Bayar Sekarang</span><b><?= rp($sum['total']) ?></b></a>
   </div>
   <?php partial('templates/bottom_nav', ['active' => 'pesanan']); ?>

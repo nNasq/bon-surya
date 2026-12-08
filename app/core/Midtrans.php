@@ -3,6 +3,12 @@ declare(strict_types=1);
 
 class Midtrans
 {
+    /** True bila server key sudah diisi (environment variable MIDTRANS_SERVER_KEY). */
+    public static function tersedia(): bool
+    {
+        return MIDTRANS_SERVER_KEY !== '' && MIDTRANS_SERVER_KEY !== 'ISI_SERVER_KEY_SANDBOX_DI_SINI';
+    }
+
     private static function call(string $method, string $path, ?array $body = null): array
     {
         if (MIDTRANS_SERVER_KEY === '' || MIDTRANS_SERVER_KEY === 'ISI_SERVER_KEY_SANDBOX_DI_SINI') {
