@@ -9,7 +9,7 @@ $user      = $user      ?? [];
 
 $appJs = [
     'api'    => url('cart/api'),
-    'routes' => ['payment' => url('payment'), 'paymentTunai' => url('payment/tunai'), 'statusPaid' => url('status/paid'), 'panggil' => url('status/panggil'), 'progres' => url('status/progres'), 'voucher' => url('cart/voucher'), 'loyalty' => url('cart/loyalty')],
+    'routes' => ['payment' => url('payment'), 'paymentTunai' => url('payment/tunai'), 'paymentDebit' => url('payment/debit'), 'statusPaid' => url('status/paid'), 'panggil' => url('status/panggil'), 'progres' => url('status/progres'), 'voucher' => url('cart/voucher'), 'loyalty' => url('cart/loyalty')],
 ];
 ?>
 <!DOCTYPE html>

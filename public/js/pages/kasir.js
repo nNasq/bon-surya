@@ -29,7 +29,7 @@
     document.body.appendChild(f);
   }
 
-  const STATUS = { siap: ['Siap dibayar', true], masak: ['', false], sebagian: ['Sebagian', false] };
+  const STATUS = { siap: ['Siap dibayar', true], masak: ['', false], sebagian: ['Sebagian', false], debit: ['Debit · ke meja', false] };
 
   const calc = o => {
     const sub = o.items.reduce((n, i) => n + i[0] * i[2], 0);
@@ -73,7 +73,7 @@
       const info = '#' + o.id + ' · ' + c.qty + ' item · ' + (o.split ? 'Split Bill ' + o.split.k + '/' + o.split.n : o.tipe);
       return '<li><button class="ks-q t-' + o.tone + (cur && cur.id === o.id ? ' is-sel' : '') + '" data-id="' + o.id + '">' +
         '<span class="ks-q-h"><span>Meja ' + esc(o.meja) + '</span><span>' + rp(c.total) + '</span></span>' +
-        '<span class="ks-q-b"><span>' + esc(info) + '</span><span class="ks-tag' + (ready ? ' is-ready' : '') + '">' + label + '</span></span></button></li>';
+        '<span class="ks-q-b"><span>' + esc(info) + '</span><span class="ks-tag' + (ready ? ' is-ready' : '') + (o.debit ? ' is-debit' : '') + '">' + label + '</span></span></button></li>';
     }).join('');
   }
 
@@ -190,7 +190,9 @@
     note.hidden = cm;
     const via = split ? splitVia : method;
     if (via === 'Online') note.textContent = 'Pembayaran online (QRIS, e-wallet, atau transfer): pastikan dana sudah masuk, lalu tekan bayar.';
-    else if (via === 'Debit') note.textContent = 'Non tunai: gesek atau tempel kartu debit pada mesin EDC, lalu tekan bayar setelah disetujui.';
+    else if (via === 'Debit') note.textContent = cur.debit
+      ? 'Pelanggan Meja ' + cur.meja + ' memilih bayar Debit. Bawa mesin EDC ke meja (atau minta pelayan), gesek/tempel kartu, lalu tekan bayar setelah disetujui.'
+      : 'Non tunai: gesek atau tempel kartu debit pada mesin EDC, lalu tekan bayar setelah disetujui.';
 
     if (cm) {
       $('#cash').value = rp(cash);
@@ -205,7 +207,7 @@
 
   function select(id) {
     cur = orders.find(o => o.id === id) || null;
-    method = 'Tunai';
+    method = cur && cur.debit ? 'Debit' : 'Tunai';
     splitVia = 'Tunai';
     splitN = 2;
     if (cur) resetCash();
@@ -320,6 +322,83 @@
 
   $('#btnReprint').addEventListener('click', () => { if (lastStruk) cetakStruk(lastStruk[0], lastStruk[1]); });
 
+  /* ---------- Notifikasi pembayaran Debit dari meja ---------- */
+  function beep() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ac = new Ctx(), now = ac.currentTime;
+      [880, 1175].forEach((f, i) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, now + i * 0.22);
+        g.gain.exponentialRampToValueAtTime(0.25, now + i * 0.22 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.22 + 0.2);
+        o.connect(g); g.connect(ac.destination);
+        o.start(now + i * 0.22); o.stop(now + i * 0.22 + 0.22);
+      });
+      setTimeout(() => ac.close(), 800);
+    } catch (e) { /* browser memblokir audio sebelum ada interaksi: abaikan */ }
+  }
+
+  function renderDebitBox() {
+    const box = $('#debitBox');
+    if (!box) return;
+    const list = orders.filter(o => o.debit);
+    box.hidden = !list.length;
+    box.innerHTML = list.length
+      ? '<b>Debit menunggu — datangi meja:</b> ' + list.map(o => 'Meja ' + esc(o.meja) + ' (' + rp(calc(o).total) + ')').join(' · ')
+      : '';
+  }
+
+  let polling = false;
+  async function segarkan() {
+    if (polling || paying || document.hidden) return;
+    polling = true;
+    try {
+      const res = await fetch(data.data, { cache: 'no-store', headers: { 'Accept': 'application/json' } });
+      const d = await res.json();
+      if (!d.ok) throw new Error('gagal');
+
+      const baru = [];
+      const ids = new Set(d.orders.map(o => o.id));
+      let curHilang = false;
+
+      /* Pesanan yang sudah lunas / dibatalkan di tempat lain (mis. dikonfirmasi pelayan atau pelanggan ganti metode) */
+      for (let i = orders.length - 1; i >= 0; i--) {
+        if (ids.has(orders[i].id)) continue;
+        const o = orders[i];
+        if (cur && cur.id === o.id) curHilang = true;
+        if (o.debit) toast('Meja ' + o.meja + ': pembayaran debit sudah dikonfirmasi / dibatalkan');
+        orders.splice(i, 1);
+      }
+      /* Perbarui yang ada (diskon yang sedang diatur kasir tidak ditimpa), tambah yang baru */
+      d.orders.forEach(n => {
+        const o = orders.find(x => x.id === n.id);
+        if (o) Object.assign(o, n, { diskon: o.diskon });
+        else { orders.push(n); if (n.debit) baru.push(n); }
+      });
+      orders.sort((a, b) => d.orders.findIndex(x => x.id === a.id) - d.orders.findIndex(x => x.id === b.id));
+      Object.assign(shift, d.shift);
+      lunas = d.lunas;
+
+      renderStats();
+      if (curHilang) select(orders.length ? orders[0].id : null);
+      else renderQueue();
+      renderDebitBox();
+
+      if (baru.length) {
+        beep();
+        toast(baru.map(o => 'Meja ' + o.meja + ' memilih bayar DEBIT (' + rp(calc(o).total) + ') — bawa mesin EDC ke meja').join(' | '), 9000);
+        if (!cur) select(baru[0].id);
+      }
+    } catch (err) { /* koneksi terputus sesaat: coba lagi pada putaran berikutnya */ }
+    polling = false;
+  }
+  setInterval(segarkan, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkan(); });
+
   renderStats();
+  renderDebitBox();
   select(orders.length ? orders[0].id : null);
 })();

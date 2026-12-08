@@ -43,6 +43,11 @@ body.ks-body { background: #fff; color: var(--ks-dark); }
 .ks-q.t-red .ks-q-h { background: var(--ks-red); color: #fff; }
 .ks-tag { flex: none; border-radius: 999px; padding: 7px 16px; font-size: 14px; font-weight: 600; border: 1.5px solid var(--ks-amber); color: var(--ks-amber); }
 .ks-tag.is-ready { background: var(--ks-mint); border-color: var(--ks-mint); color: var(--ks-dark); }
+.ks-q.t-blue .ks-q-h { background: #2f6fed; color: #fff; }
+.ks-tag.is-debit { background: #2f6fed; border-color: #2f6fed; color: #fff; }
+.ks-debit { background: #2f6fed; color: #fff; border-radius: 18px; padding: 14px 18px; margin-bottom: 14px; font-size: 15px; line-height: 1.45; animation: ks-debit-pulse 1.6s ease-in-out infinite; }
+.ks-debit b { display: block; font-size: 16px; margin-bottom: 2px; }
+@keyframes ks-debit-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 111, 237, .55); } 50% { box-shadow: 0 0 0 8px rgba(47, 111, 237, 0); } }
 
 .ks-shift h3 { font-size: 18px; margin-bottom: 14px; }
 .ks-shift dl > div, .ks-shift-total { display: flex; justify-content: space-between; padding: 5px 0; color: var(--ks-muted); font-size: 15px; }

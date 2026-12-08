@@ -20,8 +20,9 @@
     } catch (err) { toast('Kode pesanan: ' + kode); }
   });
 
-  /* Panggil pelayan (alasan: cash_payment) bila pelanggan tidak bisa ke kasir */
-  document.getElementById('btnCall').addEventListener('click', async e => {
+  /* Panggil pelayan (alasan: cash_payment) bila pelanggan tidak bisa ke kasir (hanya ada di halaman Bayar Tunai) */
+  const btnCall = document.getElementById('btnCall');
+  if (btnCall) btnCall.addEventListener('click', async e => {
     e.preventDefault();
     try {
       const res = await fetch(APP.routes.panggil, {
@@ -48,7 +49,7 @@
         selesai = true;
         state.classList.add('is-paid');
         stateText.textContent = 'Pembayaran diterima. Mengalihkan…';
-        toast('Pembayaran tunai diterima kasir. Terima kasih!');
+        toast('Pembayaran ' + (root.dataset.label || 'tunai') + ' sudah dikonfirmasi. Terima kasih!');
         setTimeout(() => { location.href = root.dataset.lanjut; }, 1400);
       }
     } catch (err) { /* koneksi terputus sesaat: coba lagi pada putaran berikutnya */ }

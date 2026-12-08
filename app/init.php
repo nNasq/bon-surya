@@ -29,6 +29,13 @@ set_exception_handler(function (Throwable $ex): void {
     if (!headers_sent()) {
         http_response_code(500);
     }
+    /* Request dari fetch() (header CSRF / Accept JSON): balas JSON, bukan halaman HTML, supaya layar kasir/dapur/pelayan
+       menampilkan pesan galat yang sebenarnya, bukan "Unexpected token '<'" */
+    if (isset($_SERVER['HTTP_X_CSRF_TOKEN']) || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'error' => APP_DEBUG ? $ex->getMessage() : 'Terjadi kesalahan di server, coba lagi'], JSON_UNESCAPED_UNICODE);
+        return;
+    }
     $detail = APP_DEBUG ? $ex->getMessage() : '';
     $title  = 'Terjadi kesalahan';
     $css    = ['menu'];

@@ -39,10 +39,6 @@ const TARGET_BULANAN  = 195000000;
 /* Staf otomatis keluar bila tidak aktif selama ini (detik) */
 const STAFF_IDLE = 8 * 3600;
 
-/* Batas percobaan login gagal: MAKS per JENDELA detik (per username dan per IP) */
-const LOGIN_MAKS    = 5;
-const LOGIN_JENDELA = 15 * 60;
-
 /* Mode pengembangan: aktif kecuali server diberi APP_ENV=production.
  * Di mode ini halaman login menampilkan akun contoh, /scan menampilkan daftar QR meja, dan error 500 menampilkan pesan asli. */
 define('APP_DEBUG', getenv('APP_ENV') !== 'production');

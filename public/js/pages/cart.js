@@ -28,7 +28,7 @@
   const pay = document.getElementById('payBtn');
   if (pay) {
     document.getElementById('methods').addEventListener('change', e => {
-      pay.href = e.target.value === 'qris' ? APP.routes.payment : e.target.value === 'tunai' ? APP.routes.paymentTunai : APP.routes.statusPaid + '?metode=' + e.target.value + '&csrf=' + encodeURIComponent(csrf);
+      pay.href = e.target.value === 'qris' ? APP.routes.payment : e.target.value === 'tunai' ? APP.routes.paymentTunai : e.target.value === 'kartu' ? APP.routes.paymentDebit : APP.routes.statusPaid + '?metode=' + e.target.value + '&csrf=' + encodeURIComponent(csrf);
     });
   }
 

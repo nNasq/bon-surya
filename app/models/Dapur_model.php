@@ -17,7 +17,7 @@ class Dapur_model
                LEFT JOIN pbl_tables t ON t.id = o.table_id
               WHERE o.status_order <> 'cancelled'
                 AND NOT (o.payment_status = 'unpaid' AND EXISTS (SELECT 1 FROM pbl_payments p
-                          WHERE p.order_id = o.id AND p.payment_method = 'cash' AND p.payment_status = 'pending'))
+                          WHERE p.order_id = o.id AND p.payment_method IN ('cash', 'card') AND p.payment_status = 'pending'))
                 AND EXISTS (SELECT 1 FROM pbl_order_items i
                              WHERE i.order_id = o.id AND i.item_status IN ('new', 'cooking', 'ready'))
               ORDER BY o.created_at"
@@ -28,7 +28,7 @@ class Dapur_model
         $ids = array_map(fn($o) => (int) $o['id'], $orders);
         $items = [];
         foreach (db_all(
-            "SELECT i.order_id, i.quantity, i.menu_name, i.notes, i.item_status, i.started_at, i.ready_at,
+            "SELECT i.order_id, i.quantity, MAX(m.name) AS menu_name, i.notes, i.item_status, i.started_at, i.ready_at,
                     string_agg(oo.option_name, ', ' ORDER BY oo.id) AS opts,
                     MAX(m.stock_qty) AS stok, MAX(m.min_stock) AS minstok
                FROM pbl_order_items i

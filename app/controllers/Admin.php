@@ -25,7 +25,7 @@ class Admin extends Controller {
             'title' => 'Data Menu', 'active' => 'menu',
             'menu' => $this->model('Admin_model')->dataMenu(),
             'kategoriMenu' => $this->model('Admin_model')->kategori(),
-            'menuApi' => ['simpan' => url('admin/simpanmenu'), 'hapus' => url('admin/hapusmenu')],
+            'menuApi' => ['simpan' => url('admin/simpanmenu'), 'hapus' => url('admin/hapusmenu'), 'foto' => url('admin/fotomenu'), 'img' => BASEURL . '/assets/img/'],
             'arsip' => $editor ? $this->model('Admin_model')->arsipMenu() : [],
             'arsipApi' => url('admin/menupulih'),
             'arsipBoleh' => $editor && Auth::izin('kelola_menu_resep'),
@@ -54,6 +54,24 @@ class Admin extends Controller {
             $this->json(['ok' => false, 'error' => $err], 422);
         }
         $this->json(['ok' => true, 'menu' => $menu]);
+    }
+
+    /* POST /admin/fotomenu (multipart: id, foto | hapus=1) — pasang/ganti/lepas foto menu */
+    public function fotomenu() {
+        $this->wajibEditor();
+        if (!is_post()) {
+            $this->json(['ok' => false, 'error' => 'Metode tidak diizinkan'], 405);
+        }
+        if (!csrf_ok($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+            $this->json(['ok' => false, 'error' => 'Token tidak valid, muat ulang halaman'], 403);
+        }
+        [$foto, $err] = $this->model('Admin_model')->simpanFoto(
+            (int) ($_POST['id'] ?? 0), $_FILES['foto'] ?? null, ($_POST['hapus'] ?? '') === '1'
+        );
+        if ($err !== null) {
+            $this->json(['ok' => false, 'error' => $err], 422);
+        }
+        $this->json(['ok' => true, 'foto' => $foto]);
     }
 
     /* POST /admin/hapusmenu {id} — mengarsipkan menu (bukan menghapus permanen) */

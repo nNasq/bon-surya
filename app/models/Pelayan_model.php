@@ -28,7 +28,7 @@ class Pelayan_model
     {
         $aktif = self::AKTIF;
         $rows = db_all(
-            "SELECT t.table_number, t.status, t.capacity, t.unique_code,
+            "SELECT t.table_number, t.section, t.status, t.capacity, t.unique_code,
                     (SELECT o.customer_name FROM pbl_orders o WHERE o.table_id = t.id AND $aktif
                       ORDER BY o.created_at DESC LIMIT 1) AS nama,
                     (SELECT MIN(o.created_at) FROM pbl_orders o WHERE o.table_id = t.id AND $aktif) AS sejak,
@@ -36,7 +36,7 @@ class Pelayan_model
                     (SELECT MIN(i.ready_at) FROM pbl_order_items i JOIN pbl_orders o ON o.id = i.order_id
                       WHERE o.table_id = t.id AND $aktif AND i.item_status = 'ready') AS siap
                FROM pbl_tables t
-              ORDER BY t.table_number"
+              ORDER BY " . urut_meja('t')
         );
 
         $dasar = ['available' => 'kosong', 'occupied' => 'terisi', 'eating' => 'makan',
@@ -61,7 +61,7 @@ class Pelayan_model
                 $detik  = detik_sejak($r['panggil']);
             }
             $out[] = [
-                'no' => (string) $r['table_number'], 'status' => $status, 'kursi' => (int) $r['capacity'],
+                'no' => (string) $r['table_number'], 'area' => trim((string) ($r['section'] ?? '')), 'status' => $status, 'kursi' => (int) $r['capacity'],
                 'kode' => kode_meja((string) $r['unique_code']),
                 'manual' => $manual, 'detik' => $status === 'kosong' ? 0 : $detik,
                 'nama' => (string) ($r['nama'] ?? ''),
@@ -89,8 +89,9 @@ class Pelayan_model
         $ids = array_map(fn($r) => (int) $r['id'], $rows);
         $items = [];
         foreach (db_all(
-            "SELECT order_id, quantity, menu_name FROM pbl_order_items
-              WHERE order_id IN (" . db_in($ids) . ") AND item_status = 'ready' ORDER BY id",
+            "SELECT i.order_id, i.quantity, m.name AS menu_name FROM pbl_order_items i
+               LEFT JOIN pbl_menu m ON m.id = i.menu_id
+              WHERE i.order_id IN (" . db_in($ids) . ") AND i.item_status = 'ready' ORDER BY i.id",
             $ids
         ) as $it) {
             $items[(int) $it['order_id']][] = [(int) $it['quantity'], (string) $it['menu_name']];
@@ -102,21 +103,50 @@ class Pelayan_model
         ], $rows);
     }
 
-    /** Panggilan meja yang masih terbuka (customer hanya memanggil pelayan). */
+    /**
+     * Panggilan meja yang masih terbuka. jenis: bantuan | bill | debit.
+     * 'debit' = pelanggan memilih bayar Kartu Debit: pelayan/kasir harus ke meja membawa mesin EDC (ada 'ref' & 'total').
+     */
     public function panggilan(): array
     {
-        $teks = ['help' => 'Menunggu', 'other' => 'Menunggu', 'bill' => 'Minta bill', 'cash_payment' => 'Ingin bayar tunai'];
+        $teks = ['help' => 'Menunggu', 'other' => 'Menunggu', 'bill' => 'Minta bill', 'cash_payment' => 'Ingin bayar tunai', 'card_payment' => 'Bayar debit'];
         return array_map(fn($c) => [
             'id'    => (int) $c['id'],
-            'jenis' => in_array($c['reason'], ['bill', 'cash_payment'], true) ? 'bill' : 'bantuan',
+            'jenis' => $c['reason'] === 'card_payment' ? 'debit' : (in_array($c['reason'], ['bill', 'cash_payment'], true) ? 'bill' : 'bantuan'),
             'no'    => (string) $c['table_number'],
             'detik' => detik_sejak($c['created_at']),
             'ket'   => (string) ($c['note'] ?: ($teks[$c['reason']] ?? 'Menunggu')),
+            'ref'   => (string) ($c['order_code'] ?? ''),
+            'total' => (int) ($c['total_price'] ?? 0),
         ], db_all(
-            "SELECT c.id, c.reason, c.note, c.created_at, t.table_number
-               FROM pbl_table_calls c JOIN pbl_tables t ON t.id = c.table_id
+            "SELECT c.id, c.reason, c.note, c.created_at, t.table_number, o.order_code, o.total_price
+               FROM pbl_table_calls c
+               JOIN pbl_tables t ON t.id = c.table_id
+               LEFT JOIN pbl_orders o ON o.id = c.order_id
               WHERE c.status = 'open' ORDER BY c.created_at"
         ));
+    }
+
+    /**
+     * Pelayan mengonfirmasi pembayaran DEBIT di meja (setelah pelanggan menggesek kartu di mesin EDC).
+     * Hanya untuk pesanan yang memang menunggu pembayaran debit (dibuat pelanggan lewat halaman Bayar Debit);
+     * pencatatan lunas memakai logika kasir yang sama (Kasir_model::bayar), jadi laporan, stamp loyalty, dan struk tetap konsisten.
+     * Mengembalikan pesan galat, atau null bila berhasil.
+     */
+    public function konfirmasiDebit(string $kode): ?string
+    {
+        $o = db_one(
+            "SELECT o.id FROM pbl_orders o
+              WHERE o.order_code = ? AND o.payment_status = 'unpaid' AND o.status_order <> 'cancelled'
+                AND EXISTS (SELECT 1 FROM pbl_payments p WHERE p.order_id = o.id AND p.payment_method = 'card' AND p.payment_status = 'pending')",
+            [$kode]
+        );
+        if ($o === null) {
+            return 'Pesanan debit tidak ditemukan, sudah dibayar, atau sudah dibatalkan pelanggan';
+        }
+        require_once __DIR__ . '/Kasir_model.php';
+        $r = (new Kasir_model())->bayar($kode, 'Debit', 0, null, 0);
+        return is_string($r) ? $r : null;
     }
 
     /** Ringkasan kerja hari ini untuk pelayan yang login. */

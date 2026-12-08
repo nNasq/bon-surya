@@ -44,7 +44,7 @@ class Scan extends Controller {
     private function tampil(bool $salah, ?string $pesan = null): void {
         $meja = [];
         if (APP_DEBUG) {
-            foreach (db_all('SELECT table_number, section, unique_code FROM pbl_tables ORDER BY table_number') as $t) {
+            foreach (db_all('SELECT t.table_number, t.section, t.unique_code FROM pbl_tables t ORDER BY ' . urut_meja('t')) as $t) {
                 $meja[] = [$t['table_number'], (string) $t['section'], url('scan/qr/' . $t['unique_code']), kode_meja((string) $t['unique_code'])];
             }
         }

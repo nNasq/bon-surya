@@ -19,12 +19,18 @@ class Kasir extends Controller {
             'split'   => count(array_filter($antrean, fn($o) => $o['split'] !== null)),
             'lunas'   => $kasir->lunas(),
             'kasJt'   => rtrim(rtrim(number_format($kas / 1000000, 2, ',', ''), '0'), ','),
-            'ksData'  => ['orders' => $antrean, 'shift' => $shift, 'lunas' => $kasir->lunas(), 'pajak' => PAJAK_SERVIS, 'bulat' => PEMBULATAN, 'bayar' => url('kasir/bayar'), 'struk' => url('kasir/struk'), 'loyalty' => url('kasir/loyalty'), 'minLoyalty' => LOYALTY_MIN_BELANJA],
+            'ksData'  => ['orders' => $antrean, 'shift' => $shift, 'lunas' => $kasir->lunas(), 'pajak' => PAJAK_SERVIS, 'bulat' => PEMBULATAN, 'bayar' => url('kasir/bayar'), 'data' => url('kasir/data'), 'struk' => url('kasir/struk'), 'loyalty' => url('kasir/loyalty'), 'minLoyalty' => LOYALTY_MIN_BELANJA],
         ];
 
         $this->view('templates/header', $data);
         $this->view('kasir/index', $data);
         $this->view('templates/footer', $data);
+    }
+
+    /* GET /kasir/data — dipanggil berkala oleh layar kasir: antrean terbaru (pesanan debit baru muncul + notifikasi) */
+    public function data() {
+        $kasir = $this->model('Kasir_model');
+        $this->json(['ok' => true, 'orders' => $kasir->antrean(), 'shift' => $kasir->shift(), 'lunas' => $kasir->lunas()]);
     }
 
     /* POST /kasir/bayar {id, via: Tunai|Debit|Online, diskon, bagian?, diterima} */

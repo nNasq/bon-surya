@@ -55,6 +55,13 @@ class Payment extends Controller {
         $cartModel = $this->model('Cart_model');
 
         $order = $cartModel->tunaiMenunggu();
+        if ($order !== null && ($order['metode'] ?? '') !== 'tunai') {
+            if (!$cartModel->batalkanTunai()) {      // ganti dari Debit ke Tunai: batalkan pesanan debit (kecuali sudah dilunasi)
+                $cartModel->selesaikanTunai();
+                redirect('status');
+            }
+            $order = null;
+        }
         if ($order === null) {
             if ($cartModel->summary()['items'] === 0) {
                 redirect('home');
@@ -72,12 +79,55 @@ class Payment extends Controller {
             'title' => 'Bayar Tunai', 'css' => ['payment', 'tunai'], 'js' => ['tunai'],
             'meja' => meja(), 'cart' => $order['sum'], 'ref' => $order['ref'],
             'urlLanjut' => url('status/paid', ['metode' => 'tunai', 'csrf' => $csrf]),
-            'urlKartu'  => url('status/paid', ['metode' => 'kartu', 'csrf' => $csrf]),
+            'urlKartu'  => url('payment/debit'),
             'urlCek'    => url('status/progres'),
         ];
 
         $this->view('templates/header', $data);
         $this->view('payment/tunai', $data);
+        $this->view('templates/footer', $data);
+    }
+
+    /**
+     * GET /payment/debit — pelanggan memilih Kartu Debit.
+     * Pesanan LANGSUNG dicatat dengan status BELUM LUNAS (pending) dan sebuah panggilan meja 'card_payment' dibuat,
+     * sehingga pelayan & kasir mendapat notifikasi "Meja X bayar debit" lalu datang ke meja membawa mesin EDC.
+     * Dapur baru memprosesnya setelah pelayan/kasir mengonfirmasi lunas. Pelanggan bisa membatalkan dengan mengganti metode.
+     */
+    public function debit() {
+        $cartModel = $this->model('Cart_model');
+
+        $order = $cartModel->tunaiMenunggu();
+        if ($order !== null && ($order['metode'] ?? '') !== 'kartu') {
+            if (!$cartModel->batalkanTunai()) {      // ganti dari Tunai ke Debit: batalkan pesanan tunai (kecuali sudah dilunasi)
+                $cartModel->selesaikanTunai();
+                redirect('status');
+            }
+            $order = null;
+        }
+        if ($order === null) {
+            if ($cartModel->summary()['items'] === 0) {
+                redirect('home');
+            }
+            $cartModel->checkout('kartu', true);
+            if ($cartModel->tunaiMenunggu() === null) {
+                redirect('checkout');            // gagal membuat pesanan (mis. voucher tidak berlaku)
+            }
+            redirect('payment/debit');           // PRG: muat ulang halaman tidak membuat pesanan ganda
+        }
+
+        $csrf = csrf_token();
+        $data = [
+            'layout' => 'customer', 'bodyClass' => 'wide',
+            'title' => 'Bayar Debit', 'css' => ['payment', 'tunai'], 'js' => ['tunai'],
+            'meja' => meja(), 'cart' => $order['sum'], 'ref' => $order['ref'],
+            'urlLanjut' => url('status/paid', ['metode' => 'kartu', 'csrf' => $csrf]),
+            'urlTunai'  => url('payment/tunai'),
+            'urlCek'    => url('status/progres'),
+        ];
+
+        $this->view('templates/header', $data);
+        $this->view('payment/debit', $data);
         $this->view('templates/footer', $data);
     }
 

@@ -39,7 +39,7 @@ class Admin_model
         if ($c === null) {
             return ['tag' => 'INFO', 'ago' => '-', 'meja' => '--', 'teks' => 'Tidak ada panggilan meja yang menunggu'];
         }
-        $isi = ['help' => 'minta bantuan', 'bill' => 'minta bill', 'cash_payment' => 'ingin bayar tunai', 'other' => 'memanggil pelayan'];
+        $isi = ['help' => 'minta bantuan', 'bill' => 'minta bill', 'cash_payment' => 'ingin bayar tunai', 'card_payment' => 'bayar via debit (tunggu EDC)', 'other' => 'memanggil pelayan'];
         $mnt = intdiv(detik_sejak($c['created_at']), 60);
         return [
             'tag'  => 'PRIORITY',
@@ -70,13 +70,13 @@ class Admin_model
         return array_map(fn($t) => [
             'id' => (int) $t['id'], 'no' => (string) $t['table_number'], 'area' => (string) ($t['section'] ?? ''),
             'kursi' => (int) $t['capacity'], 'kode' => kode_meja((string) $t['unique_code']), 'raw' => (string) $t['unique_code'],
-        ], db_all('SELECT id, table_number, section, capacity, unique_code FROM pbl_tables ORDER BY table_number'));
+        ], db_all('SELECT id, table_number, section, capacity, unique_code FROM pbl_tables ORDER BY ' . urut_meja('pbl_tables')));
     }
 
     /** Denah meja per area untuk halaman Status Meja. */
     public function meja(): array
     {
-        $tables = db_all('SELECT id, table_number, section, capacity, status FROM pbl_tables ORDER BY table_number');
+        $tables = db_all('SELECT id, table_number, section, capacity, status FROM pbl_tables ORDER BY ' . urut_meja('pbl_tables'));
 
         $per = [];                                               // table_id => agregat pesanan aktif
         foreach (db_all(
@@ -197,9 +197,10 @@ class Admin_model
         $ids = array_map(fn($o) => (int) $o['id'], $orders);
         $items = [];
         foreach (db_all(
-            "SELECT i.order_id, i.quantity, i.menu_name, i.notes, i.station, i.item_status,
+            "SELECT i.order_id, i.quantity, MAX(m.name) AS menu_name, i.notes, i.station, i.item_status,
                     string_agg(oo.option_name, ' • ' ORDER BY oo.id) AS opts
                FROM pbl_order_items i
+               LEFT JOIN pbl_menu m ON m.id = i.menu_id
                LEFT JOIN pbl_order_item_options oo ON oo.order_item_id = i.id
               WHERE i.order_id IN (" . db_in($ids) . ") AND i.item_status IN ('new', 'cooking', 'ready')
               GROUP BY i.id ORDER BY i.id",
@@ -288,10 +289,11 @@ class Admin_model
     public function terlaris(): array
     {
         return array_map(fn($r) => [(string) $r['menu_name'], (int) $r['q']], db_all(
-            "SELECT i.menu_name, SUM(i.quantity) AS q
+            "SELECT m.name AS menu_name, SUM(i.quantity) AS q
                FROM pbl_order_items i JOIN pbl_orders o ON o.id = i.order_id
+               JOIN pbl_menu m ON m.id = i.menu_id
               WHERE o.status_order <> 'cancelled' AND i.item_status <> 'cancelled' AND o.created_at >= CURRENT_DATE - INTERVAL '30 days'
-              GROUP BY i.menu_name ORDER BY q DESC, i.menu_name LIMIT 5"
+              GROUP BY m.name ORDER BY q DESC, m.name LIMIT 5"
         ));
     }
 
@@ -307,8 +309,9 @@ class Admin_model
         return array_map(fn($r) => [
             'id' => (int) $r['id'], 'nama' => (string) $r['name'], 'kategori' => (string) $r['kategori'],
             'harga' => (int) $r['price'], 'cost' => (int) $r['cost_price'], 'stok' => $r['stock_qty'] === null ? 99 : (int) $r['stock_qty'],
+            'foto' => (string) ($r['image'] ?? ''),
         ], db_all(
-            'SELECT m.id, m.name, m.price, m.cost_price, m.stock_qty, c.name AS kategori
+            'SELECT m.id, m.name, m.price, m.cost_price, m.stock_qty, m.image, c.name AS kategori
                FROM pbl_menu m JOIN pbl_categories c ON c.id = m.category_id
               WHERE m.deleted_at IS NULL'
             . ($id !== null ? ' AND m.id = ?' : '') . ' ORDER BY m.sort_order, m.id',
@@ -372,6 +375,92 @@ class Admin_model
             Stok_model::catat($id, null, $stok, 'admin', 'menu_baru');
         }
         return [$this->dataMenu($id)[0] ?? null, null];
+    }
+
+
+    /**
+     * Foto menu (tampil di halaman customer: pilih menu, detail, keranjang).
+     * $f = entri $_FILES (atau null), $hapus = true -> lepas foto. File disimpan di public/assets/img sebagai menu-{id}-{acak}.jpg
+     * (nama selalu baru supaya browser tidak memakai cache foto lama). Foto bawaan (bukan menu-*) tidak pernah dihapus dari disk.
+     * Mengembalikan [nama file ('' bila dilepas), null] atau [null, pesan galat].
+     */
+    public function simpanFoto(int $id, ?array $f, bool $hapus): array
+    {
+        $lama = db_one('SELECT image FROM pbl_menu WHERE id = ? AND deleted_at IS NULL', [$id]);
+        if ($lama === null) {
+            return [null, 'Menu tidak ditemukan'];
+        }
+        $dir = dirname(__DIR__, 2) . '/public/assets/img';
+        $hapusLama = function () use ($lama, $dir): void {
+            $n = (string) ($lama['image'] ?? '');
+            if (preg_match('/^menu-[A-Za-z0-9_-]+\.(jpg|png|webp)$/', $n) && is_file($dir . '/' . $n)) {
+                @unlink($dir . '/' . $n);
+            }
+        };
+
+        if ($hapus) {
+            db_exec('UPDATE pbl_menu SET image = NULL WHERE id = ?', [$id]);
+            $hapusLama();
+            return ['', null];
+        }
+
+        $err = (int) ($f['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($err !== UPLOAD_ERR_OK) {
+            return [null, match ($err) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Ukuran foto melebihi batas server (upload_max_filesize di php.ini)',
+                UPLOAD_ERR_NO_FILE => 'Pilih foto terlebih dulu',
+                default => 'Foto gagal diunggah (kode ' . $err . ')',
+            }];
+        }
+        $tmp = (string) $f['tmp_name'];
+        if (!is_uploaded_file($tmp) || (int) $f['size'] > 8 * 1024 * 1024) {
+            return [null, 'Foto tidak valid atau lebih dari 8 MB'];
+        }
+        $info = @getimagesize($tmp);                       // isi file yang dicek, bukan nama/ekstensi dari browser
+        $tipe = $info[2] ?? null;
+        $ok = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+        if ($info === false || !isset($ok[$tipe])) {
+            return [null, 'Format foto harus JPG, PNG, atau WebP'];
+        }
+        if (!is_dir($dir) || !is_writable($dir)) {
+            return [null, 'Folder public/assets/img tidak bisa ditulisi server'];
+        }
+
+        $kode = bin2hex(random_bytes(4));
+        $nama = 'menu-' . $id . '-' . $kode . '.jpg';
+        $tujuan = $dir . '/' . $nama;
+        $selesai = false;
+
+        if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+            $src = @imagecreatefromstring((string) file_get_contents($tmp));
+            if ($src !== false) {
+                $w = imagesx($src);
+                $h = imagesy($src);
+                $maks = 1000;                              // sisi terpanjang; cukup tajam untuk kartu menu & detail
+                $r = min(1, $maks / max($w, $h));
+                $nw = max(1, (int) round($w * $r));
+                $nh = max(1, (int) round($h * $r));
+                $dst = imagecreatetruecolor($nw, $nh);
+                imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));   // PNG transparan -> latar putih
+                imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                $selesai = imagejpeg($dst, $tujuan, 85);
+                imagedestroy($src);
+                imagedestroy($dst);
+            }
+        }
+        if (!$selesai) {                                   // GD tidak tersedia: simpan apa adanya dengan ekstensi sesuai isi file
+            $nama = 'menu-' . $id . '-' . $kode . '.' . $ok[$tipe];
+            $tujuan = $dir . '/' . $nama;
+            $selesai = move_uploaded_file($tmp, $tujuan);
+        }
+        if (!$selesai) {
+            return [null, 'Foto gagal disimpan di server'];
+        }
+        @chmod($tujuan, 0644);
+
+        db_exec('UPDATE pbl_menu SET image = ? WHERE id = ?', [$nama, $id]);
+        $hapusLama();
+        return [$nama, null];
     }
 
     /**

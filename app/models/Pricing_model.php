@@ -15,10 +15,8 @@ class Pricing_model
     private function promo(): ?array
     {
         return db_one(
-            "SELECT id, value, applies_to_all, is_active, starts_at, ends_at,
-                    (is_active
-                     AND (starts_at IS NULL OR starts_at <= CURRENT_TIMESTAMP)
-                     AND (ends_at   IS NULL OR ends_at   >= CURRENT_TIMESTAMP)) AS berlaku
+            "SELECT id, value, applies_to_all, is_active,
+                    is_active AS berlaku
                FROM pbl_promos WHERE discount_type = 'percent' ORDER BY id LIMIT 1"
         );
     }

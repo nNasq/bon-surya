@@ -61,9 +61,12 @@
   }
 
   function renderFloor() {
+    let area = null;
     $('#floor').innerHTML = tables.map(t => {
+      const judul = t.area !== area ? '<h3 class="pl-area">' + esc(t.area || 'Lainnya') + '</h3>' : '';
+      area = t.area;
       const sub = timed(t.status) ? '<span data-since="' + t.since + '">' + mmss(Date.now() - t.since) + '</span>' : '<span>' + t.kursi + ' kursi</span>';
-      return '<button class="pl-t s-' + t.status + (t.no === sel ? ' is-sel' : '') + '" data-no="' + esc(t.no) + '"><b>Meja ' + esc(t.no) + '</b><strong>' + labelMeja(t) + '</strong>' + sub + '<small class="pl-kd">' + esc(t.kode) + '</small></button>';
+      return judul + '<button class="pl-t s-' + t.status + (t.no === sel ? ' is-sel' : '') + '" data-no="' + esc(t.no) + '"><b>Meja ' + esc(t.no) + '</b><strong>' + labelMeja(t) + '</strong>' + sub + '<small class="pl-kd">' + esc(t.kode) + '</small></button>';
     }).join('');
   }
 

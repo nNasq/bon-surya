@@ -19,7 +19,10 @@
 
   <?php if ($meja): ?>
     <div class="section-head"><h2>Mode pengembangan: QR meja</h2></div>
-    <?php foreach ($meja as [$no, $area, $link, $kode]): ?>
+    <?php $areaIni = null; foreach ($meja as [$no, $area, $link, $kode]): ?>
+      <?php if ($area !== $areaIni): $areaIni = $area; ?>
+        <h3 class="scan-area"><?= e($area !== '' ? $area : 'Lainnya') ?></h3>
+      <?php endif; ?>
       <a class="app-card role-link" href="<?= e($link) ?>"><b>Meja <?= e($no) ?> · <?= e($kode) ?></b><small><?= e($area) ?> — buka sebagai hasil scan QR</small></a>
     <?php endforeach; ?>
   <?php endif; ?>
@@ -32,5 +35,6 @@
                      font-size: 20px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; text-align: center; }
   .scan-kode input:focus { outline: 0; border-color: #c84a00; }
   .scan-kode button { height: 50px; padding: 0 22px; border-radius: 14px; background: #c84a00; color: #fff; font-weight: 700; font-size: 16px; }
+  .scan-area { margin: 18px 16px 8px; font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #7a6a63; }
   .scan-kode small { display: block; margin-top: 8px; color: #7a6a63; }
 </style>

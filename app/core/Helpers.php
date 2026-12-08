@@ -144,6 +144,16 @@ function kategori_dari_metode(string $metode): string
     return 'online';
 }
 
+/**
+ * Urutan meja untuk ORDER BY: per area (Indoor, lalu Outdoor, lalu lainnya), lalu nomor meja secara numerik
+ * (1, 2, 3 ... 10, bukan 1, 10, 2 ...). $a = alias tabel pbl_tables.
+ */
+function urut_meja(string $a = 't'): string
+{
+    return "CASE WHEN $a.section ILIKE '%indoor%' THEN 0 WHEN $a.section ILIKE '%outdoor%' THEN 1 ELSE 2 END, $a.section, "
+         . "NULLIF(regexp_replace($a.table_number, '\\D', '', 'g'), '')::bigint NULLS LAST, $a.table_number";
+}
+
 /** Kode unik meja untuk ditampilkan: ABCDEFGH -> ABCD-EFGH */
 function kode_meja(string $kode): string
 {
@@ -156,4 +166,3 @@ function normalisasi_kode(string $kode): string
 {
     return strtoupper(preg_replace('/[\s\-]+/', '', $kode));
 }
-

@@ -116,7 +116,7 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
       body: body ? JSON.stringify(body) : undefined
     });
-    const d = await res.json().catch(() => ({ ok: false, error: 'Respon server tidak valid' }));
+    const d = await res.json().catch(() => ({ ok: false, error: 'Server membalas HTTP ' + res.status + ' (bukan JSON) — cek log PHP' }));
     if (!d.ok) throw new Error(d.error || 'Gagal');
     return d;
   }

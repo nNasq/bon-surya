@@ -256,8 +256,9 @@ class Cart_model
      * Simpan keranjang sebagai pesanan di PostgreSQL (pbl_orders + items + opsi + pembayaran),
      * lalu kosongkan keranjang. Nomor meja & sesi diambil dari sesi customer (QR).
      *
-     * CATATAN: sebelum ada payment gateway, QRIS/kartu hanya dianggap lunas langsung di mode pengembangan
-     * (APP_DEBUG). Di produksi statusnya 'pending' sampai kasir mengonfirmasi. Tunai selalu 'pending'.
+     * CATATAN: QRIS lunas hanya bila gateway (Midtrans) sudah mengonfirmasi ($terbayar). Tunai dan Kartu Debit
+     * SELALU 'pending' sampai kasir/pelayan mengonfirmasi (juga di mode pengembangan). Pesanan Debit otomatis
+     * membuat panggilan meja (reason 'card_payment') supaya pelayan/kasir tahu harus ke meja membawa mesin EDC.
      *
      * $tahan = true (halaman "Bayar Tunai"): pesanan langsung tercatat supaya muncul di antrean kasir, tetapi
      * keranjang & kode ref TIDAK dikosongkan. Dengan begitu pelanggan masih bisa mengganti metode pembayaran
@@ -280,8 +281,8 @@ class Cart_model
             unset($_SESSION['ref']);
         }
         $code  = substr($this->ref(), 1);
-        /* QRIS lunas hanya bila gateway (Midtrans) sudah mengonfirmasi ($terbayar). Kartu masih otomatis lunas di mode pengembangan. */
-        $lunas = $terbayar || ($metode === 'kartu' && APP_DEBUG);
+        /* Hanya QRIS yang boleh langsung lunas (setelah Midtrans mengonfirmasi). Kartu Debit menunggu konfirmasi pelayan/kasir. */
+        $lunas = $terbayar;
         $metodeDb = ['qris' => 'qris', 'kartu' => 'card', 'tunai' => 'cash'][$metode] ?? 'qris';
 
         $pdo = db();
@@ -315,9 +316,9 @@ class Cart_model
                 $o   = $this->menu->options($mid);
 
                 $itemId = (int) db_val(
-                    'INSERT INTO pbl_order_items (order_id, menu_id, menu_name, quantity, price, notes, station)
-                     VALUES (?, ?, ?, 1, ?, ?, ?) RETURNING id',
-                    [$orderId, $mid, $m['nama'], (int) $m['harga'], $l['note'] !== '' ? $l['note'] : null, $m['station'] ?? 'kitchen']
+                    'INSERT INTO pbl_order_items (order_id, menu_id, quantity, price, notes, station)
+                     VALUES (?, ?, 1, ?, ?, ?) RETURNING id',
+                    [$orderId, $mid, (int) $m['harga'], $l['note'] !== '' ? $l['note'] : null, $m['station'] ?? 'kitchen']
                 );
 
                 $picked = [];
@@ -349,6 +350,14 @@ class Cart_model
             );
             db_exec("UPDATE pbl_tables SET status = 'occupied' WHERE id = ? AND status = 'available'", [$cs['table_id']]);
 
+            if ($metode === 'kartu' && !$lunas) {
+                /* Notifikasi ke pelayan & kasir: meja ini memilih Debit, datangi meja membawa mesin EDC */
+                db_exec(
+                    "INSERT INTO pbl_table_calls (table_id, session_id, order_id, reason) VALUES (?, ?, ?, 'card_payment')",
+                    [$cs['table_id'], $cs['id'], $orderId]
+                );
+            }
+
             if ($lunas && !empty($_SESSION['loyalty'])) {
                 Loyalty_model::stampPesanan($orderId);          // pesanan langsung lunas (mode pengembangan): stamp dicatat sekarang
             }
@@ -374,7 +383,8 @@ class Cart_model
     }
 
     /**
-     * Pesanan tunai yang sedang menunggu pelunasan di kasir (dibuat dari halaman Bayar Tunai).
+     * Pesanan tunai ATAU debit yang sedang menunggu pelunasan (dibuat dari halaman Bayar Tunai / Bayar Debit).
+     * Jenisnya ada di $hasil['metode'] ('tunai' | 'kartu').
      * Mengembalikan data pesanan sesi, atau null bila tidak ada / sudah dibatalkan.
      */
     public function tunaiMenunggu(): ?array
@@ -430,6 +440,7 @@ class Cart_model
                 }
                 db_exec("UPDATE pbl_order_items SET item_status = 'cancelled' WHERE order_id = ?", [$oid]);
                 db_exec("UPDATE pbl_orders SET status_order = 'cancelled' WHERE id = ?", [$oid]);
+                db_exec("UPDATE pbl_table_calls SET status = 'cancelled' WHERE order_id = ? AND reason = 'card_payment' AND status = 'open'", [$oid]);   // notif debit ke pelayan/kasir dicabut
                 if ($row['voucher_id'] !== null) {
                     Voucher_model::kembalikan((int) $row['voucher_id']);       // kuota voucher dikembalikan
                 }
@@ -494,9 +505,10 @@ class Cart_model
         /* Satu baris database = 1 porsi; porsi identik (menu, opsi, catatan, harga) digabung jadi qty */
         $lines = [];
         foreach (db_all(
-            "SELECT i.id, i.menu_name, i.price, i.notes,
+            "SELECT i.id, MAX(m.name) AS menu_name, i.price, i.notes,
                     COALESCE(SUM(oo.extra_price), 0) AS extra, STRING_AGG(oo.option_name, ', ') AS opsi
                FROM pbl_order_items i
+               LEFT JOIN pbl_menu m ON m.id = i.menu_id
                LEFT JOIN pbl_order_item_options oo ON oo.order_item_id = i.id
               WHERE i.order_id = ? AND i.item_status <> 'cancelled'
               GROUP BY i.id ORDER BY i.id",

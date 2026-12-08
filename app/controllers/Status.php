@@ -19,7 +19,7 @@ class Status extends Controller {
             'layout' => 'customer', 'bodyClass' => 'wide cols',
             'title' => 'Status Pesanan', 'css' => ['status', 'menu'], 'js' => ['status'], 'active' => 'status',
             'meja' => meja(), 'order' => $order, 'prog' => $prog,
-            'label' => ['qris' => 'QRIS', 'kartu' => 'Kartu', 'tunai' => 'Tunai'],
+            'label' => ['qris' => 'QRIS', 'kartu' => 'Debit', 'tunai' => 'Tunai'],
         ];
 
         $this->view('templates/header', $data);
@@ -109,15 +109,19 @@ class Status extends Controller {
             redirect('payment');
         }
         $cartModel = $this->model('Cart_model');
-        if ($cartModel->tunaiMenunggu()) {
-            if ($metode === 'tunai') {
-                $cartModel->selesaikanTunai();   // pesanan tunai sudah tercatat di kasir: cukup lanjut ke Status
+        $menunggu = $cartModel->tunaiMenunggu();
+        if ($menunggu !== null) {
+            if (($menunggu['metode'] ?? '') === $metode) {
+                $cartModel->selesaikanTunai();   // pesanan tunai/debit sudah tercatat: cukup lanjut ke Status
                 redirect('status');
             }
-            if (!$cartModel->batalkanTunai()) {  // ganti metode: batalkan dulu pesanan tunai (kecuali sudah dilunasi)
+            if (!$cartModel->batalkanTunai()) {  // ganti metode: batalkan dulu pesanan yang menunggu (kecuali sudah dilunasi)
                 $cartModel->selesaikanTunai();
                 redirect('status');
             }
+        }
+        if ($metode === 'kartu') {
+            redirect('payment/debit');           // Debit selalu lewat halaman Bayar Debit (pending sampai dikonfirmasi)
         }
         if (!$cartModel->checkout($metode)) {
             redirect('checkout');        // voucher keburu tidak berlaku: kembali ke checkout dengan total terbaru

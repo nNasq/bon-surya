@@ -1,4 +1,4 @@
-      <section class="pg-head">
+<section class="pg-head">
         <div>
           <small class="eyebrow">KATALOG DAPUR &amp; KASIR</small>
           <h1>Data Menu</h1>
@@ -36,6 +36,14 @@
       <form id="frmMenu" novalidate>
         <div class="modal-body">
           <h3 id="dlgTitle">Tambah Menu Baru</h3>
+          <div class="fm-foto">
+            <div class="fm-prev" id="fFotoPrev"><span id="fFotoKosong">Belum ada foto</span></div>
+            <div class="fm-foto-act">
+              <label class="btn-line fm-pilih">Pilih foto<input type="file" id="fFoto" accept="image/jpeg,image/png,image/webp" hidden></label>
+              <button type="button" class="fm-hapus" id="fFotoHapus" hidden>Hapus foto</button>
+              <small>JPG, PNG, atau WebP. Foto ini tampil di menu customer.</small>
+            </div>
+          </div>
           <label>Nama hidangan<input class="fld" id="fNama" required maxlength="60"></label>
           <label>Kategori<select class="fld" id="fKat"><?php foreach ($kategoriMenu as $k): ?><option><?= e($k) ?></option><?php endforeach; ?></select></label>
           <div class="row g-3">

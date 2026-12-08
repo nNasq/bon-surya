@@ -95,18 +95,6 @@ class Auth
             return 'Isi username dan kata sandi.';
         }
 
-        $ip = client_ip();
-        db_exec("DELETE FROM pbl_login_attempts WHERE attempted_at < CURRENT_TIMESTAMP - INTERVAL '1 day'");
-        $gagal = (int) db_val(
-            'SELECT COUNT(*) FROM pbl_login_attempts
-              WHERE attempted_at > CURRENT_TIMESTAMP - make_interval(secs => ?::int)
-                AND (lower(username) = lower(?) OR ip = ?)',
-            [LOGIN_JENDELA, $username, $ip]
-        );
-        if ($gagal >= LOGIN_MAKS) {
-            return 'Terlalu banyak percobaan gagal. Coba lagi dalam ' . intdiv(LOGIN_JENDELA, 60) . ' menit.';
-        }
-
         $row = db_one(
             'SELECT id, password, role, is_active FROM pbl_users WHERE username = ?',
             [$username]
@@ -117,7 +105,6 @@ class Auth
         $ok   = password_verify($password, $hash) && $row !== null;
 
         if (!$ok) {
-            db_exec('INSERT INTO pbl_login_attempts (username, ip) VALUES (?, ?)', [mb_substr($username, 0, 100), $ip]);
             return 'Username atau kata sandi salah.';
         }
         if (!$row['is_active'] || !in_array($row['role'], self::ROLES, true)) {
@@ -128,7 +115,6 @@ class Auth
             db_exec('UPDATE pbl_users SET password = ? WHERE id = ?',
                 [password_hash($password, PASSWORD_BCRYPT, ['cost' => 10]), (int) $row['id']]);
         }
-        db_exec('DELETE FROM pbl_login_attempts WHERE lower(username) = lower(?) OR ip = ?', [$username, $ip]);
         db_exec('UPDATE pbl_users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?', [(int) $row['id']]);
 
         session_regenerate_id(true);

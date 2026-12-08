@@ -22,6 +22,15 @@ class Kasir_model
         $in  = db_in($ids);
         $kartu = (new Loyalty_model())->untukAntrean($ids);      // kartu loyalty yang terpasang pada pesanan
 
+        /* Pesanan yang dipilih pelanggan bayar via Debit dan belum dikonfirmasi: pelayan/kasir harus ke meja membawa EDC */
+        $debit = [];
+        foreach (db_all(
+            "SELECT DISTINCT order_id FROM pbl_payments WHERE order_id IN ($in) AND payment_method = 'card' AND payment_status = 'pending'",
+            $ids
+        ) as $d) {
+            $debit[(int) $d['order_id']] = true;
+        }
+
         $bayar = [];
         foreach (db_all(
             "SELECT order_id, COUNT(*) AS n, SUM(amount_paid - change_amount) AS s
@@ -34,10 +43,11 @@ class Kasir_model
         $items = [];
         $semuaSiap = [];
         foreach (db_all(
-            "SELECT i.order_id, i.quantity, i.menu_name, i.price, i.notes, i.item_status,
+            "SELECT i.order_id, i.quantity, MAX(m.name) AS menu_name, i.price, i.notes, i.item_status,
                     COALESCE(SUM(oo.extra_price), 0) AS extra,
                     string_agg(oo.option_name, ', ' ORDER BY oo.id) AS opts
                FROM pbl_order_items i
+               LEFT JOIN pbl_menu m ON m.id = i.menu_id
                LEFT JOIN pbl_order_item_options oo ON oo.order_item_id = i.id
               WHERE i.order_id IN ($in) AND i.item_status <> 'cancelled'
               GROUP BY i.id
@@ -55,7 +65,8 @@ class Kasir_model
             $id = (int) $o['id'];
             [$k, $dibayar] = $bayar[$id] ?? [0, 0];
             $sebagian = $o['payment_status'] === 'partial';
-            $status = $sebagian ? 'sebagian' : (($semuaSiap[$id] ?? false) ? 'siap' : 'masak');
+            $minta  = isset($debit[$id]) && !$sebagian;                 // menunggu konfirmasi debit di meja
+            $status = $sebagian ? 'sebagian' : ($minta ? 'debit' : (($semuaSiap[$id] ?? false) ? 'siap' : 'masak'));
             $sub = (int) $o['subtotal'];
             $vDisc = min((int) $o['voucher_discount'], $sub);                 // potongan voucher customer (tetap)
             $manual = max(0, (int) $o['discount'] - $vDisc);                   // sisanya = diskon tambahan dari kasir
@@ -65,7 +76,8 @@ class Kasir_model
                 'tipe'      => $o['order_type'] === 'takeaway' ? 'Bawa pulang' : 'Makan di tempat',
                 'pelanggan' => (string) ($o['customer_name'] ?: 'Tamu Meja ' . ($o['table_number'] ?? '-')),
                 'status'    => $status,
-                'tone'      => ['siap' => 'yellow', 'masak' => 'orange', 'sebagian' => 'red'][$status],
+                'tone'      => ['siap' => 'yellow', 'masak' => 'orange', 'sebagian' => 'red', 'debit' => 'blue'][$status],
+                'debit'     => $minta,
                 'dibayar'   => $dibayar,
                 'diskon'    => $sub > 0 ? (int) round($manual / $sub * 100) : 0,       // persen diskon tambahan kasir
                 'voucher'   => $vDisc > 0 ? ['kode' => (string) $o['voucher_code'], 'nominal' => $vDisc] : null,
@@ -206,6 +218,14 @@ class Kasir_model
                 db_exec("UPDATE pbl_orders SET discount = ?, pb1 = ?, total_price = ?, payment_status = 'partial', cashier_id = ? WHERE id = ?",
                         [$disc, $pb1, $total, Auth::id(), $oid]);
             }
+            if ($lunas) {
+                /* Notifikasi "meja bayar debit" selesai: pembayaran sudah dikonfirmasi (oleh kasir atau pelayan) */
+                db_exec(
+                    "UPDATE pbl_table_calls SET status = 'handled', handled_by = ?, handled_at = CURRENT_TIMESTAMP
+                      WHERE order_id = ? AND reason = 'card_payment' AND status = 'open'",
+                    [Auth::id(), $oid]
+                );
+            }
             /* Loyalty card: pesanan lunas yang memakai kartu dan totalnya >= batas mendapat 1 stamp (tidak pernah menggagalkan pembayaran) */
             $stamp = $lunas ? Loyalty_model::pesanKasir(Loyalty_model::stampPesanan($oid)) : null;
             $pdo->commit();
@@ -244,8 +264,9 @@ class Kasir_model
 
         $items = [];
         foreach (db_all(
-            "SELECT i.menu_name, i.quantity, i.notes, STRING_AGG(oo.option_name, ', ' ORDER BY oo.id) AS opts
+            "SELECT MAX(m.name) AS menu_name, i.quantity, i.notes, STRING_AGG(oo.option_name, ', ' ORDER BY oo.id) AS opts
                FROM pbl_order_items i
+               LEFT JOIN pbl_menu m ON m.id = i.menu_id
                LEFT JOIN pbl_order_item_options oo ON oo.order_item_id = i.id
               WHERE i.order_id = ? AND i.item_status <> 'cancelled'
               GROUP BY i.id ORDER BY i.id", [$oid]

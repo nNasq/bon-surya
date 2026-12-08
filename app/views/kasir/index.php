@@ -17,6 +17,7 @@
     <div class="row g-4 g-xl-5">
     <section class="ks-col col-12 col-lg-4">
       <div class="ks-h"><h2>Antrean Pembayaran</h2><span class="ks-count" id="qCount"><?= count($antrean) ?></span></div>
+      <div class="ks-debit" id="debitBox" role="alert" hidden></div>
       <ul class="ks-queue" id="queue"></ul>
       <article class="ks-card ks-shift">
         <h3>Ringkasan Shift</h3>

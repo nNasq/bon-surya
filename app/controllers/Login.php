@@ -37,7 +37,7 @@ class Login extends Controller {
                 ['Dapur',   'Antrean masak dan stok menu',              'dapur'],
                 ['Pelayan', 'Denah meja, antar pesanan, panggilan meja', 'pelayan'],
             ],
-            'akunDev' => APP_DEBUG ? [['owner', 'owner123'], ['admin', 'admin123'], ['kasir', 'kasir123'], ['dapur', 'dapur123'], ['pelayan', 'pelayan123']] : [],
+            'akunDev' => APP_DEBUG ? [['owner', 'password123'], ['admin', 'password123'], ['kasir', 'password123'], ['dapur', 'password123'], ['pelayan', 'password123']] : [],
         ];
 
         $this->view('templates/header', $data);

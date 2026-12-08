@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /* Peran pelayan HANYA: melihat denah/status meja, mengubah status meja, mengantar pesanan yang sudah siap
- * dari dapur, dan menangani panggilan meja. Pelayan tidak mengambil/meneruskan pesanan ke dapur
+ * dari dapur, menangani panggilan meja, dan mengonfirmasi pembayaran debit di meja (membawa mesin EDC). Pelayan tidak mengambil/meneruskan pesanan ke dapur
  * (pelanggan memesan sendiri lewat QR) dan tidak menambah meja (itu urusan admin). */
 class Pelayan extends Controller {
     public function __construct() {
@@ -19,7 +19,7 @@ class Pelayan extends Controller {
             'profil' => $pelayan->profil(), 'n' => $this->hitung($plData['tables']),
             'plData' => $plData + ['url' => [
                 'data' => url('pelayan/data'), 'status' => url('pelayan/status'),
-                'antar' => url('pelayan/antar'), 'mulai' => url('pelayan/mulai'), 'panggilan' => url('pelayan/panggilan')
+                'antar' => url('pelayan/antar'), 'mulai' => url('pelayan/mulai'), 'panggilan' => url('pelayan/panggilan'), 'debit' => url('pelayan/debit')
             ]],
         ];
 
@@ -58,6 +58,13 @@ class Pelayan extends Controller {
     public function panggilan() {
         $in = $this->postJson();
         $err = $this->model('Pelayan_model')->tanganiPanggilan((int) ($in['id'] ?? 0));
+        $this->hasil($err);
+    }
+
+    /* POST /pelayan/debit {ref} — konfirmasi pembayaran debit di meja sudah berhasil (lunas) */
+    public function debit() {
+        $in = $this->postJson();
+        $err = $this->model('Pelayan_model')->konfirmasiDebit(strtoupper(trim((string) ($in['ref'] ?? ''))));
         $this->hasil($err);
     }
 

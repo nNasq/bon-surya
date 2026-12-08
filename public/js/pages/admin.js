@@ -242,7 +242,7 @@
         const s = stat(m), mg = margin(m);
         const stk = s === 'out' ? ['stk--out', 'Habis / Sold Out'] : s === 'low' ? ['stk--low', 'Kritis > sisa ' + m.stok] : ['', 'Tersedia: ' + m.stok];
         return '<div class="dm-tr' + (s === 'out' ? ' is-out' : '') + '" data-id="' + m.id + '">' +
-          '<div class="dm-menu"><span class="dm-img">' + ico(katIco[m.kategori] || 'utensils') + '</span><b>' + esc(m.nama) + '</b></div>' +
+          '<div class="dm-menu"><span class="dm-img">' + (m.foto ? '<img src="' + esc(API.img + m.foto) + '" alt="" loading="lazy">' : ico(katIco[m.kategori] || 'utensils')) + '</span><b>' + esc(m.nama) + '</b></div>' +
           '<span class="kat ' + (katCls[m.kategori] || '') + '">' + esc(m.kategori) + '</span>' +
           '<span class="dm-harga">' + num(m.harga) + '</span>' +
           '<div class="dm-mg"><b>' + fmtM(mg) + ' Margin</b><div class="bar"><i style="width:' + Math.max(0, Math.min(100, mg)) + '%"></i></div><small>Cost: Rp ' + num(m.cost) + '</small></div>' +
@@ -283,7 +283,60 @@
       $('#fHarga').value = m ? m.harga : '';
       $('#fCost').value = m ? m.cost : '';
       $('#fStok').value = m ? m.stok : '';
+      fotoBlob = null; fotoHapus = false; $('#fFoto').value = '';
+      tampilFoto(m && m.foto ? API.img + m.foto : '');
       dlg.show();
+    }
+
+    /* ---------- Foto menu ---------- */
+    let fotoBlob = null, fotoHapus = false, fotoUrl = '';
+    function tampilFoto(src) {
+      const box = $('#fFotoPrev');
+      const lama = $('img', box); if (lama) lama.remove();
+      if (fotoUrl) { URL.revokeObjectURL(fotoUrl); fotoUrl = ''; }
+      if (src) {
+        const im = document.createElement('img'); im.src = src; im.alt = 'Foto menu'; box.appendChild(im);
+        if (src.startsWith('blob:')) fotoUrl = src;
+      }
+      $('#fFotoKosong').hidden = !!src;
+      $('#fFotoHapus').hidden = !src;
+    }
+    /* Perkecil di browser (sisi terpanjang 1000px, JPEG) supaya unggahan ringan & tidak kena batas upload_max_filesize */
+    function perkecil(file) {
+      return new Promise((ok, gagal) => {
+        const url = URL.createObjectURL(file), im = new Image();
+        im.onload = () => {
+          const r = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.naturalWidth * r)); c.height = Math.max(1, Math.round(im.naturalHeight * r));
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          c.toBlob(b => (b ? ok(b) : gagal(new Error('Foto gagal diproses'))), 'image/jpeg', 0.85);
+        };
+        im.onerror = () => { URL.revokeObjectURL(url); gagal(new Error('File bukan gambar yang bisa dibaca')); };
+        im.src = url;
+      });
+    }
+    $('#fFoto').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { toast('Format foto harus JPG, PNG, atau WebP'); e.target.value = ''; return; }
+      try {
+        fotoBlob = await perkecil(f); fotoHapus = false;
+        tampilFoto(URL.createObjectURL(fotoBlob));
+      } catch (err) { toast(err.message); e.target.value = ''; }
+    });
+    $('#fFotoHapus').addEventListener('click', () => {
+      fotoBlob = null; fotoHapus = !!editId; $('#fFoto').value = ''; tampilFoto('');
+    });
+    async function kirimFoto(id) {
+      const fd = new FormData();
+      fd.append('id', id);
+      if (fotoHapus) fd.append('hapus', '1'); else fd.append('foto', fotoBlob, 'menu.jpg');
+      const res = await fetch(API.foto, { method: 'POST', cache: 'no-store', headers: { 'X-CSRF-Token': csrf, 'Accept': 'application/json' }, body: fd });
+      const txt = await res.text();
+      let d; try { d = JSON.parse(txt); } catch (e) { throw new Error('Server membalas HTTP ' + res.status + ' (bukan JSON)'); }
+      if (!d.ok) throw new Error(d.error || 'Foto gagal disimpan');
+      return d.foto;
     }
     /* Simpan/hapus langsung ke database lewat server (bukan hanya mengubah tampilan) */
     const API = JSON.parse($('#dmApi').textContent);
@@ -310,6 +363,10 @@
       const btn = $('#frmMenu button[type="submit"]'); btn.disabled = true;
       try {
         const d = await kirim(API.simpan, Object.assign({ id: editId }, v));
+        if (fotoBlob || fotoHapus) {
+          try { d.menu.foto = await kirimFoto(d.menu.id); }
+          catch (err) { toast('Menu tersimpan, tetapi foto gagal: ' + err.message); }
+        }
         if (editId) {
           Object.assign(items.find(m => m.id === editId), d.menu);
           toast('Menu diperbarui');
