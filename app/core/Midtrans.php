@@ -6,7 +6,7 @@ class Midtrans
     private static function call(string $method, string $path, ?array $body = null): array
     {
         if (MIDTRANS_SERVER_KEY === '' || MIDTRANS_SERVER_KEY === 'ISI_SERVER_KEY_SANDBOX_DI_SINI') {
-            throw new RuntimeException('Server key Midtrans belum diisi (app/core/Constants.php)');
+            throw new RuntimeException('Server key Midtrans belum diisi (environment variable MIDTRANS_SERVER_KEY)');
         }
         $ch = curl_init(MIDTRANS_BASE_URL . $path);
         curl_setopt_array($ch, [

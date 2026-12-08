@@ -7,6 +7,10 @@ declare(strict_types=1);
  */
 (function (): void {
     $https  = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
+    /* Di Vercel, TLS diakhiri di edge: skema asli dikirim lewat header X-Forwarded-Proto */
+    if (getenv('VERCEL') && strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
+        $https = true;
+    }
     $dir    = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
     define('BASEURL', ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $dir);
     define('IS_HTTPS', $https);
@@ -41,16 +45,31 @@ const STAFF_IDLE = 8 * 3600;
 
 /* Mode pengembangan: aktif kecuali server diberi APP_ENV=production.
  * Di mode ini halaman login menampilkan akun contoh, /scan menampilkan daftar QR meja, dan error 500 menampilkan pesan asli. */
-define('APP_DEBUG', getenv('APP_ENV') !== 'production');
+define('APP_DEBUG', getenv('APP_ENV') !== 'production' && !getenv('VERCEL'));   // di Vercel selalu mode produksi
 
-/* PostgreSQL — bisa dioverride lewat environment variable (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS) */
-define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
-define('DB_PORT', getenv('DB_PORT') ?: '5432');
-define('DB_NAME', getenv('DB_NAME') ?: 'bon_surya');
-define('DB_USER', getenv('DB_USER') ?: 'postgres');
-define('DB_PASS', getenv('DB_PASS') !== false ? getenv('DB_PASS') : '12345678');
+/* Sesi di database (wajib di Vercel; lokal tetap pakai file kecuali SESSION_DRIVER=db) */
+define('SESSION_DB', getenv('SESSION_DRIVER') === 'db' || (bool) getenv('VERCEL'));
+
+/* PostgreSQL / Neon.
+ * Cara utama : DATABASE_URL (connection string Neon, pakai yang "pooled"), contoh
+ *              postgresql://user:pass@ep-xxxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+ * Cara lokal : DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS */
+(function (): void {
+    $url = getenv('DATABASE_URL') ?: (getenv('POSTGRES_URL') ?: '');
+    $u   = $url !== '' ? (parse_url($url) ?: []) : [];
+    $q   = [];
+    parse_str((string) ($u['query'] ?? ''), $q);
+    $host = (string) ($u['host'] ?? (getenv('DB_HOST') ?: '127.0.0.1'));
+
+    define('DB_HOST', $host);
+    define('DB_PORT', (string) ($u['port'] ?? (getenv('DB_PORT') ?: '5432')));
+    define('DB_NAME', isset($u['path']) ? rawurldecode(ltrim($u['path'], '/')) : (getenv('DB_NAME') ?: 'bon_surya'));
+    define('DB_USER', isset($u['user']) ? rawurldecode($u['user']) : (getenv('DB_USER') ?: 'postgres'));
+    define('DB_PASS', isset($u['pass']) ? rawurldecode($u['pass']) : (getenv('DB_PASS') !== false ? getenv('DB_PASS') : '12345678'));
+    /* Neon wajib SSL. Lokal (127.0.0.1) tanpa SSL. */
+    define('DB_SSLMODE', (string) ($q['sslmode'] ?? (getenv('DB_SSLMODE') ?: (str_ends_with($host, 'neon.tech') ? 'require' : ''))));
+})();
+
 /* ===== MIDTRANS (payment gateway QRIS) ===== */
-define('MIDTRANS_SERVER_KEY', getenv('MIDTRANS_SERVER_KEY') ?: 'SB-Mid-server-uD1rpvaHNaWamwxZ2bnydtxk');
-//                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-//   >>> GANTI tulisan di atas dengan Server Key sandbox Anda, contoh: 'SB-Mid-server-AbCdEf123...'
-define('MIDTRANS_BASE_URL', 'https://api.sandbox.midtrans.com');   // sandbox. Produksi nanti: https://api.midtrans.com
+define('MIDTRANS_SERVER_KEY', getenv('MIDTRANS_SERVER_KEY') ?: '');   // isi lewat environment variable, jangan ditulis di kode
+define('MIDTRANS_BASE_URL', getenv('MIDTRANS_BASE_URL') ?: 'https://api.sandbox.midtrans.com');   // sandbox. Produksi: https://api.midtrans.com

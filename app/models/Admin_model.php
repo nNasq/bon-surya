@@ -380,8 +380,9 @@ class Admin_model
 
     /**
      * Foto menu (tampil di halaman customer: pilih menu, detail, keranjang).
-     * $f = entri $_FILES (atau null), $hapus = true -> lepas foto. File disimpan di public/assets/img sebagai menu-{id}-{acak}.jpg
-     * (nama selalu baru supaya browser tidak memakai cache foto lama). Foto bawaan (bukan menu-*) tidak pernah dihapus dari disk.
+     * $f = entri $_FILES (atau null), $hapus = true -> lepas foto. Foto baru disimpan di database (MediaStore, tabel
+     * pbl_menu_images) sebagai menu-{id}-{acak}.jpg, karena disk Vercel hanya-baca. Nama selalu baru supaya cache
+     * browser/CDN tidak memakai foto lama. Foto bawaan (file statis di public/assets/img) tidak pernah dihapus.
      * Mengembalikan [nama file ('' bila dilepas), null] atau [null, pesan galat].
      */
     public function simpanFoto(int $id, ?array $f, bool $hapus): array
@@ -390,11 +391,10 @@ class Admin_model
         if ($lama === null) {
             return [null, 'Menu tidak ditemukan'];
         }
-        $dir = dirname(__DIR__, 2) . '/public/assets/img';
-        $hapusLama = function () use ($lama, $dir): void {
+        $hapusLama = function () use ($lama): void {
             $n = (string) ($lama['image'] ?? '');
-            if (preg_match('/^menu-[A-Za-z0-9_-]+\.(jpg|png|webp)$/', $n) && is_file($dir . '/' . $n)) {
-                @unlink($dir . '/' . $n);
+            if (preg_match('/^menu-[A-Za-z0-9_-]+\.(jpg|png|webp)$/', $n)) {
+                MediaStore::hapus($n);               // hanya baris di database; file statis bawaan tidak tersentuh
             }
         };
 
@@ -407,14 +407,14 @@ class Admin_model
         $err = (int) ($f['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($err !== UPLOAD_ERR_OK) {
             return [null, match ($err) {
-                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Ukuran foto melebihi batas server (upload_max_filesize di php.ini)',
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Ukuran foto melebihi batas server (maksimal 4 MB)',
                 UPLOAD_ERR_NO_FILE => 'Pilih foto terlebih dulu',
                 default => 'Foto gagal diunggah (kode ' . $err . ')',
             }];
         }
         $tmp = (string) $f['tmp_name'];
-        if (!is_uploaded_file($tmp) || (int) $f['size'] > 8 * 1024 * 1024) {
-            return [null, 'Foto tidak valid atau lebih dari 8 MB'];
+        if (!is_uploaded_file($tmp) || (int) $f['size'] > 4 * 1024 * 1024) {   // batas body request Vercel = 4,5 MB
+            return [null, 'Foto tidak valid atau lebih dari 4 MB'];
         }
         $info = @getimagesize($tmp);                       // isi file yang dicek, bukan nama/ekstensi dari browser
         $tipe = $info[2] ?? null;
@@ -422,15 +422,13 @@ class Admin_model
         if ($info === false || !isset($ok[$tipe])) {
             return [null, 'Format foto harus JPG, PNG, atau WebP'];
         }
-        if (!is_dir($dir) || !is_writable($dir)) {
-            return [null, 'Folder public/assets/img tidak bisa ditulisi server'];
-        }
 
-        $kode = bin2hex(random_bytes(4));
-        $nama = 'menu-' . $id . '-' . $kode . '.jpg';
-        $tujuan = $dir . '/' . $nama;
-        $selesai = false;
+        $kode  = bin2hex(random_bytes(4));
+        $nama  = 'menu-' . $id . '-' . $kode . '.' . $ok[$tipe];
+        $biner = null;
 
+        /* Bila GD tersedia: perkecil ke JPEG. (Runtime Vercel tidak menyertakan GD; di sana foto sudah diperkecil
+           oleh browser sebelum diunggah — lihat perkecil() di public/js/pages/admin.js — jadi disimpan apa adanya.) */
         if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
             $src = @imagecreatefromstring((string) file_get_contents($tmp));
             if ($src !== false) {
@@ -443,21 +441,25 @@ class Admin_model
                 $dst = imagecreatetruecolor($nw, $nh);
                 imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));   // PNG transparan -> latar putih
                 imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
-                $selesai = imagejpeg($dst, $tujuan, 85);
+                ob_start();
+                $selesai = imagejpeg($dst, null, 85);
+                $hasil = (string) ob_get_clean();
                 imagedestroy($src);
                 imagedestroy($dst);
+                if ($selesai && $hasil !== '') {
+                    $biner = $hasil;
+                    $nama  = 'menu-' . $id . '-' . $kode . '.jpg';
+                }
             }
         }
-        if (!$selesai) {                                   // GD tidak tersedia: simpan apa adanya dengan ekstensi sesuai isi file
-            $nama = 'menu-' . $id . '-' . $kode . '.' . $ok[$tipe];
-            $tujuan = $dir . '/' . $nama;
-            $selesai = move_uploaded_file($tmp, $tujuan);
+        if ($biner === null) {
+            $biner = (string) file_get_contents($tmp);
         }
-        if (!$selesai) {
-            return [null, 'Foto gagal disimpan di server'];
+        if ($biner === '') {
+            return [null, 'Foto gagal dibaca di server'];
         }
-        @chmod($tujuan, 0644);
 
+        MediaStore::simpan($nama, $biner);
         db_exec('UPDATE pbl_menu SET image = ? WHERE id = ?', [$nama, $id]);
         $hapusLama();
         return [$nama, null];

@@ -1,27 +1,16 @@
 <?php
 declare(strict_types=1);
 
-require_once 'core/Constants.php';
-
-/* Session aman: cookie HttpOnly + SameSite, hanya lewat HTTPS bila situs memakai HTTPS */
-ini_set('session.use_strict_mode', '1');
-ini_set('session.use_only_cookies', '1');
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path'     => '/',
-    'secure'   => IS_HTTPS,
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-session_start();
-
-require_once 'core/Database.php';
-require_once 'core/Helpers.php';
-require_once 'core/Auth.php';
-require_once 'core/CustomerSession.php';
-require_once 'core/App.php';
-require_once 'core/Controller.php';
-require_once 'core/Midtrans.php';
+require_once __DIR__ . '/core/Constants.php';
+require_once __DIR__ . '/core/Database.php';
+require_once __DIR__ . '/core/Helpers.php';
+require_once __DIR__ . '/core/DbSession.php';
+require_once __DIR__ . '/core/Auth.php';
+require_once __DIR__ . '/core/CustomerSession.php';
+require_once __DIR__ . '/core/App.php';
+require_once __DIR__ . '/core/Controller.php';
+require_once __DIR__ . '/core/Midtrans.php';
+require_once __DIR__ . '/core/MediaStore.php';
 
 /* Error tak tertangani (mis. database mati) -> halaman 500 yang ramah, detail hanya di log */
 set_exception_handler(function (Throwable $ex): void {
@@ -45,3 +34,22 @@ set_exception_handler(function (Throwable $ex): void {
     require __DIR__ . '/views/errors/500.php';
     require __DIR__ . '/views/templates/footer.php';
 });
+
+/* Session aman: cookie HttpOnly + SameSite, hanya lewat HTTPS bila situs memakai HTTPS */
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path'     => '/',
+    'secure'   => IS_HTTPS,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+
+/* Di Vercel (atau SESSION_DRIVER=db) sesi disimpan di PostgreSQL, bukan di file lokal */
+if (SESSION_DB) {
+    $ttl = STAFF_IDLE + 3600;
+    ini_set('session.gc_maxlifetime', (string) $ttl);
+    session_set_save_handler(new DbSession($ttl), true);
+}
+session_start();

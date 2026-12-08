@@ -97,9 +97,12 @@ function random_code(int $len = 8): string
     return $out;
 }
 
-/** IP klien (REMOTE_ADDR saja; header proxy mudah dipalsukan). */
+/** IP klien. Di Vercel, REMOTE_ADDR adalah proxy; header X-Real-IP diisi/ditimpa oleh Vercel sehingga bisa dipercaya. */
 function client_ip(): string
 {
+    if (getenv('VERCEL') && !empty($_SERVER['HTTP_X_REAL_IP'])) {
+        return substr((string) $_SERVER['HTTP_X_REAL_IP'], 0, 45);
+    }
     return substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
 }
 
