@@ -1,8 +1,14 @@
 <?php
 declare(strict_types=1);
 
-/** Koneksi PostgreSQL (PDO), dibuat sekali per request. Cocok untuk Neon pooled (PgBouncer mode transaksi):
- *  prepared statement tingkat protokol didukung, dan PgBouncer memulihkan TimeZone milik tiap klien. */
+/** Koneksi PostgreSQL (PDO), dibuat sekali per request. Cocok untuk Neon pooled (PgBouncer mode transaksi).
+ *
+ *  PENTING: ATTR_EMULATE_PREPARES = true. Dengan prepared statement sungguhan, pdo_pgsql mengirim
+ *  "DEALLOCATE pdo_stmt_xxx" saat objek statement dibuang (hasilnya diabaikan, tanpa exception). Lewat PgBouncer
+ *  perintah itu bisa gagal; bila terjadi DI DALAM transaksi, transaksi langsung berstatus aborted tanpa ada galat
+ *  yang terlihat, lalu query berikutnya gagal dengan SQLSTATE 25P02 ("current transaction is aborted").
+ *  Gejalanya: hanya alur bertransaksi (pembayaran tunai/debit) yang error di Neon, sedangkan di lokal normal.
+ *  Dengan emulasi, parameter disisipkan di sisi klien sehingga tidak ada PREPARE/DEALLOCATE sama sekali. */
 function db(): PDO
 {
     static $pdo = null;
@@ -12,7 +18,7 @@ function db(): PDO
         $pdo = new PDO($dsn, DB_USER, DB_PASS, [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES   => false,
+            PDO::ATTR_EMULATE_PREPARES   => true,
         ]);
         $pdo->exec("SET TIME ZONE 'Asia/Jakarta'");
     }
