@@ -231,6 +231,7 @@ CREATE TABLE IF NOT EXISTS pbl_orders (
     session_id          INTEGER       NULL REFERENCES pbl_customer_sessions (id) ON DELETE SET NULL,
     table_id            INTEGER       NULL REFERENCES pbl_tables (id) ON DELETE SET NULL,
     waiter_id           INTEGER       NULL REFERENCES pbl_users (id) ON DELETE SET NULL,
+    cashier_id          INTEGER       NULL REFERENCES pbl_users (id) ON DELETE SET NULL,   -- kasir yang melunasi (dipakai Kasir_model::bayar)
     customer_name       VARCHAR(80)   NULL,
     order_type          VARCHAR(10)   NOT NULL DEFAULT 'dine_in',
     subtotal            NUMERIC(12,2) NOT NULL DEFAULT 0,
