@@ -10,6 +10,7 @@ require_once __DIR__ . '/core/CustomerSession.php';
 require_once __DIR__ . '/core/App.php';
 require_once __DIR__ . '/core/Controller.php';
 require_once __DIR__ . '/core/Midtrans.php';
+require_once __DIR__ . '/core/Mutasiku.php';
 require_once __DIR__ . '/core/MediaStore.php';
 
 /* Error tak tertangani (mis. database mati) -> halaman 500 yang ramah, detail hanya di log */

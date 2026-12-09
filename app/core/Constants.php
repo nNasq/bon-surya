@@ -74,6 +74,15 @@ define('SESSION_DB', getenv('SESSION_DRIVER') === 'db' || (bool) getenv('VERCEL'
 define('MIDTRANS_SERVER_KEY', trim((string) getenv('MIDTRANS_SERVER_KEY')));   // isi lewat environment variable, jangan ditulis di kode
 define('MIDTRANS_BASE_URL', rtrim(trim((string) getenv('MIDTRANS_BASE_URL')) ?: 'https://api.sandbox.midtrans.com', '/'));   // sandbox. Produksi: https://api.midtrans.com
 
+/* ===== MUTASIKU (payment gateway QRIS) — semuanya lewat environment variable di Vercel, jangan ditulis di kode =====
+ * MUTASIKU_API_KEY         : API key dari dashboard Mutasiku
+ * MUTASIKU_WALLET_ID       : walletAccountId (UUID akun wallet untuk gateway)
+ * MUTASIKU_WEBHOOK_SECRET  : secret webhook (untuk memverifikasi signature di /webhook/mutasiku) */
+define('MUTASIKU_API_KEY', trim((string) getenv('MUTASIKU_API_KEY')));
+define('MUTASIKU_WALLET_ID', trim((string) getenv('MUTASIKU_WALLET_ID')));
+define('MUTASIKU_WEBHOOK_SECRET', trim((string) getenv('MUTASIKU_WEBHOOK_SECRET')));
+define('MUTASIKU_BASE_URL', 'https://mutasiku.co.id/api/v1');
+
 /* Diagnosa sementara: isi environment variable SHOW_ERROR_DETAIL=1 di Vercel agar halaman error menampilkan pesan aslinya.
  * Gunakan hanya untuk mencari penyebab error, lalu HAPUS variabelnya (pesan error bisa membocorkan struktur database). */
 define('SHOW_ERROR_DETAIL', getenv('SHOW_ERROR_DETAIL') === '1');

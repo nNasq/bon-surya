@@ -19,7 +19,8 @@
 
           <div class="qris-total">
             <small>TOTAL NOMINAL MEJA <?= e($meja) ?></small>
-            <strong><?= rp($cart['total']) ?></strong>
+            <strong><?= rp($qrTotal) ?></strong>
+            <?php if ($qrTotal !== (int) $cart['total']): ?><small>termasuk kode unik <?= rp($qrTotal - (int) $cart['total']) ?> — bayar sesuai nominal ini</small><?php endif; ?>
             <em>Ref Pesanan: <?= e($ref) ?></em>
           </div>
 

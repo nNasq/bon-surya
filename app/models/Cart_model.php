@@ -256,7 +256,7 @@ class Cart_model
      * Simpan keranjang sebagai pesanan di PostgreSQL (pbl_orders + items + opsi + pembayaran),
      * lalu kosongkan keranjang. Nomor meja & sesi diambil dari sesi customer (QR).
      *
-     * CATATAN: QRIS lunas hanya bila gateway (Midtrans) sudah mengonfirmasi ($terbayar). Tunai dan Kartu Debit
+     * CATATAN: QRIS lunas hanya bila gateway (Mutasiku) sudah mengonfirmasi ($terbayar). Tunai dan Kartu Debit
      * SELALU 'pending' sampai kasir/pelayan mengonfirmasi (juga di mode pengembangan). Pesanan Debit otomatis
      * membuat panggilan meja (reason 'card_payment') supaya pelayan/kasir tahu harus ke meja membawa mesin EDC.
      *
@@ -281,7 +281,7 @@ class Cart_model
             unset($_SESSION['ref']);
         }
         $code  = substr($this->ref(), 1);
-        /* Hanya QRIS yang boleh langsung lunas (setelah Midtrans mengonfirmasi). Kartu Debit menunggu konfirmasi pelayan/kasir. */
+        /* Hanya QRIS yang boleh langsung lunas (setelah Mutasiku mengonfirmasi). Kartu Debit menunggu konfirmasi pelayan/kasir. */
         $lunas = $terbayar;
         $metodeDb = ['qris' => 'qris', 'kartu' => 'card', 'tunai' => 'cash'][$metode] ?? 'qris';
 

@@ -21,7 +21,7 @@
   tick();
   t = setInterval(tick, 1000);
 
-  /* Tanya server tiap 3 detik apakah QRIS sudah dibayar (server menanyakannya ke Midtrans) */
+  /* Tanya server tiap 3 detik apakah QRIS sudah dibayar (server membaca status dari webhook Mutasiku) */
   const cek = setInterval(async () => {
     try {
       const r = await fetch(root.dataset.cek, { headers: { Accept: 'application/json' } });

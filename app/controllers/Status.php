@@ -102,7 +102,7 @@ class Status extends Controller {
         }
         $metode = in_array($_GET['metode'] ?? '', ['qris', 'kartu', 'tunai'], true) ? $_GET['metode'] : 'qris';
         if ($metode === 'qris') {
-            redirect('payment');         // QRIS hanya dilunasi lewat konfirmasi Midtrans (payment/cek), tidak dari browser
+            redirect('payment');         // QRIS hanya dilunasi lewat konfirmasi Mutasiku (payment/cek), tidak dari browser
         }
         /* QRIS hanya sah selama batas waktu; lewat itu pelanggan diarahkan ke halaman bayar untuk QRIS baru */
         if ($metode === 'qris' && (int) ($_SESSION['pay_until'] ?? 0) < time()) {
