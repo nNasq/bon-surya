@@ -11,6 +11,7 @@ $nav = [
     ['persediaan', 'Persediaan Menu', 'box', 'admin/persediaan'],
     ['varian', 'Varian & Add-ons', 'sliders', 'admin/varian'],
     ['monitoring', 'Monitoring Stok', 'eye', 'admin/monitoring'],
+    ['qris', 'Tracking QRIS', 'cash', 'admin/qris'],
     ['qr', 'QR Meja', 'qr', 'admin/qr'],
 ];
 $warnStok = $warnStok ?? 0;

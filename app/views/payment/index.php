@@ -30,11 +30,15 @@
           </div>
 
           <?php if (str_contains(MIDTRANS_BASE_URL, 'sandbox')): ?>
-          <form action="https://simulator.sandbox.midtrans.com/v2/qris/payment" method="post" target="_blank">
-            <input type="hidden" name="qrCodeUrl" value="<?= e($qrUrl) ?>">
-            <button type="submit" class="app-btn app-btn--dark btn-block">Bayar di Simulator Midtrans</button>
-          </form>
-          <p style="font-size:12px">Mode uji coba: jangan pindai QR ini dengan e-wallet atau m-banking asli.</p>
+          <button type="button" class="app-btn app-btn--dark btn-block" id="btnSim" data-url="<?= e(url('payment/simulasi')) ?>">Simulasi Bayar QRIS (Midtrans Sandbox)</button>
+          <p style="font-size:12px">Mode uji coba: sekali klik, pembayaran diproses otomatis lewat simulator Midtrans lalu pesanan langsung berjalan. Jangan pindai QR ini dengan e-wallet atau m-banking asli.</p>
+          <details style="font-size:12px;margin-bottom:8px">
+            <summary>Simulator manual (cadangan)</summary>
+            <form action="https://simulator.sandbox.midtrans.com/v2/qris/payment" method="post" target="_blank" style="margin-top:6px">
+              <input type="hidden" name="qrCodeUrl" value="<?= e($qrUrl) ?>">
+              <button type="submit" class="app-btn app-btn--soft btn-block">Buka Simulator Midtrans</button>
+            </form>
+          </details>
           <?php endif; ?>
 
           <button class="app-btn app-btn--soft btn-block" id="btnSave"><i data-ico="download"></i> Simpan Gambar</button>

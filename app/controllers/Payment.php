@@ -178,6 +178,43 @@ class Payment extends Controller {
         $this->view('templates/footer', $data);
     }
 
+    /**
+     * POST /payment/simulasi — HANYA sandbox. Tombol "Simulasi Bayar": server menjalankan simulator Midtrans di belakang layar
+     * (pelanggan tidak pindah halaman), transaksi benar-benar settlement di Midtrans, lalu pesanan dilunasi lewat jalur
+     * yang sama dengan pembayaran asli (Qris_model::sinkron) dan pelanggan diarahkan ke live tracking (/status).
+     */
+    public function simulasi() {
+        $this->postJson();
+        if (!Midtrans::modeSandbox()) {
+            $this->json(['ok' => false, 'error' => 'Simulasi hanya tersedia di mode sandbox'], 403);
+        }
+        $cartModel = $this->model('Cart_model');
+        $order = $cartModel->order();
+        if ($order === null || ($order['metode'] ?? '') !== 'qris') {
+            $this->json(['ok' => false, 'error' => 'Tidak ada pesanan QRIS yang menunggu pembayaran'], 409);
+        }
+        $oid = (int) $order['id'];
+        $qris = $this->model('Qris_model');
+
+        $row = db_one("SELECT mt_order_id, qr_url FROM pbl_midtrans_payments WHERE order_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1", [$oid]);
+        if ($row !== null) {
+            try {
+                Midtrans::simulasiQris((string) $row['qr_url'], (string) $row['mt_order_id']);
+                $qris->sinkron((string) $row['mt_order_id']);
+            } catch (Throwable $e) {
+                error_log('[Midtrans] simulasi: ' . $e->getMessage());
+                $this->json(['ok' => false, 'error' => 'Simulasi gagal: ' . $e->getMessage()], 502);
+            }
+        }
+        if (($cartModel->progress($oid)['bayar'] ?? '') !== 'paid') {
+            $this->json(['ok' => false, 'error' => 'Simulator Midtrans belum mengonfirmasi pembayaran. Coba lagi, atau pakai simulator manual di bawah.'], 502);
+        }
+        if (!empty($order['menunggu'])) {
+            $cartModel->selesaikanTunai();
+        }
+        $this->json(['ok' => true, 'next' => url('status')]);
+    }
+
     /* GET /payment/cek — dipolling halaman QRIS tiap 3 detik */
     public function cek() {
         $cartModel = $this->model('Cart_model');

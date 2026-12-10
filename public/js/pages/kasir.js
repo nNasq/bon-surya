@@ -369,6 +369,22 @@
     if (baru.length) { beep(); toast(baru.map(q => 'Meja ' + q.meja + ': pembayaran QRIS BERHASIL').join(' | '), 9000); }
   }
 
+  /* Panel "Tracking QRIS": transaksi QRIS terbaru + statusnya (menunggu / berhasil / kedaluwarsa) */
+  function renderQrisTrack(list) {
+    let box = $('#qrisTrack');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'qrisTrack';
+      box.style.cssText = 'padding:8px 12px;margin:8px 0;border-radius:8px;background:#f7f1ee;font-size:13px';
+      $('#queue').before(box);
+    }
+    box.hidden = !list.length;
+    const ikon = { paid: '✔', pending: '⏳', refund: '⚠' };
+    box.innerHTML = '<b>Tracking QRIS</b>' + list.map(q =>
+      '<div style="display:flex;justify-content:space-between;gap:8px;padding-top:3px"><span>' + (ikon[q.status] || '✖') + ' Meja ' + esc(q.meja) + ' · ' + esc(rp(+q.amount)) +
+      '</span><span style="opacity:.75">' + esc(q.label) + ' · ' + esc(q.jam) + '</span></div>').join('');
+  }
+
   let polling = false;
   async function segarkan() {
     if (polling || paying || document.hidden) return;
@@ -405,6 +421,7 @@
       else renderQueue();
       renderDebitBox();
       renderQris(d.qrisLunas || []);
+      renderQrisTrack(d.qrisTrack || []);
 
       if (baru.length) {
         beep();

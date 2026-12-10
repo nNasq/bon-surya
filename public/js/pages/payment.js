@@ -30,6 +30,32 @@
     } catch (e) { /* gangguan sesaat: coba lagi 3 detik kemudian */ }
   }, 3000);
 
+  /* Sandbox: satu klik = bayar lewat simulator Midtrans (server-side), lalu langsung ke live tracking pesanan */
+  const btnSim = document.getElementById('btnSim');
+  if (btnSim) {
+    const label = btnSim.textContent;
+    btnSim.addEventListener('click', async () => {
+      btnSim.disabled = true;
+      btnSim.textContent = 'Memproses pembayaran…';
+      try {
+        const res = await fetch(btnSim.dataset.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
+          body: '{}'
+        });
+        const d = await res.json();
+        if (!d.ok) throw new Error(d.error || 'Gagal');
+        clearInterval(cek); clearInterval(t);
+        btnSim.textContent = 'Pembayaran berhasil ✓';
+        location.replace(d.next);
+      } catch (err) {
+        toast('Simulasi gagal: ' + err.message, 6000);
+        btnSim.disabled = false;
+        btnSim.textContent = label;
+      }
+    });
+  }
+
   document.getElementById('btnCall').addEventListener('click', async e => {
     e.preventDefault();
     try {

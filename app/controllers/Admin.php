@@ -445,6 +445,25 @@ class Admin extends Controller {
         ]));
     }
 
+    /* /admin/qris — Tracking Pembayaran QRIS (Midtrans) */
+    public function qris() {
+        Auth::requireRole(['owner', 'admin']);
+        $t = $this->model('Qris_model')->trackingSegar();
+        $this->render('admin/qris', $this->meta([
+            'title' => 'Tracking QRIS', 'active' => 'qris', 'js' => ['admin', 'qris-track'],
+            'ring' => $t['ringkasan'], 'rows' => $t['rows'], 'dataRoute' => 'admin/qrisdata',
+        ]));
+    }
+
+    /* GET /admin/qrisdata — dipolling halaman tracking: HTML terbaru */
+    public function qrisdata() {
+        Auth::requireRole(['owner', 'admin']);
+        $t = $this->model('Qris_model')->trackingSegar();
+        ob_start();
+        partial('templates/qris_track', ['ring' => $t['ringkasan'], 'rows' => $t['rows']]);
+        $this->json(['ok' => true, 'html' => (string) ob_get_clean()]);
+    }
+
     /* ---------- Persediaan menu, varian & add-ons, monitoring ---------- */
 
     /* /admin/persediaan — tambah / kurangi / sesuaikan stok, tampil-sembunyi menu, catat alasan */

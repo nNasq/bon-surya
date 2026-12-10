@@ -130,4 +130,57 @@ class Qris_model
               WHERE p.status = 'paid' AND p.paid_at > CURRENT_TIMESTAMP - INTERVAL '5 minutes' ORDER BY p.paid_at DESC"
         );
     }
+
+    /** Label & warna status transaksi QRIS untuk tampilan (admin, owner, kasir). */
+    public static function labelStatus(string $s): array
+    {
+        return [
+            'pending'   => ['Menunggu bayar', 'tp-amber'],
+            'paid'      => ['Berhasil', 'tp-ok'],
+            'expired'   => ['Kedaluwarsa', 'tp-grey'],
+            'cancelled' => ['Dibatalkan', 'tp-grey'],
+            'refund'    => ['Perlu refund', 'tp-red'],
+        ][$s] ?? [$s, 'tp-grey'];
+    }
+
+    /** Transaksi QRIS terbaru (semua status), untuk halaman tracking admin/owner dan panel kasir. */
+    public function tracking(int $limit = 50): array
+    {
+        return db_all(
+            "SELECT p.mt_order_id, p.transaction_id, p.amount, p.status, p.created_at, p.expires_at, p.paid_at,
+                    o.order_code, t.table_number AS meja
+               FROM pbl_midtrans_payments p
+               JOIN pbl_orders o ON o.id = p.order_id
+               LEFT JOIN pbl_tables t ON t.id = o.table_id
+              ORDER BY p.created_at DESC
+              LIMIT " . max(1, min(200, $limit))
+        );
+    }
+
+    /** Ringkasan 24 jam terakhir. */
+    public function ringkasan(): array
+    {
+        $r = db_one(
+            "SELECT COUNT(*) FILTER (WHERE status = 'paid')                       AS lunas_n,
+                    COALESCE(SUM(amount) FILTER (WHERE status = 'paid'), 0)        AS lunas_rp,
+                    COUNT(*) FILTER (WHERE status = 'pending')                     AS tunggu_n,
+                    COALESCE(SUM(amount) FILTER (WHERE status = 'pending'), 0)     AS tunggu_rp,
+                    COUNT(*) FILTER (WHERE status IN ('expired', 'cancelled'))     AS gagal_n,
+                    COUNT(*) FILTER (WHERE status = 'refund')                      AS refund_n
+               FROM pbl_midtrans_payments
+              WHERE created_at > CURRENT_TIMESTAMP - INTERVAL '24 hours'"
+        ) ?? [];
+        return array_map('intval', $r + ['lunas_n' => 0, 'lunas_rp' => 0, 'tunggu_n' => 0, 'tunggu_rp' => 0, 'gagal_n' => 0, 'refund_n' => 0]);
+    }
+
+    /** Perbarui status transaksi yang masih pending (tanya Midtrans) lalu kembalikan data tracking. Dipakai endpoint polling. */
+    public function trackingSegar(int $limit = 50): array
+    {
+        try {
+            $this->sinkronPending();
+        } catch (Throwable $e) {
+            error_log('[Midtrans] tracking: ' . $e->getMessage());
+        }
+        return ['ringkasan' => $this->ringkasan(), 'rows' => $this->tracking($limit)];
+    }
 }

@@ -6,6 +6,7 @@ $nav = [
     ['persediaan', 'Manajemen Persediaan', 'owner/persediaan'],
     ['varian', 'Varian & Add-ons', 'owner/varian'],
     ['monitoring', 'Monitoring Persediaan', 'owner/monitoring'],
+    ['qris', 'Tracking Pembayaran QRIS', 'owner/qris'],
     ['akses', 'Hak Akses & Kendali Sistem', 'owner/access'],
 ];
 ?>

@@ -35,6 +35,23 @@ class Owner extends Controller {
         ]));
     }
 
+    /* /owner/qris — Tracking Pembayaran QRIS (Midtrans) */
+    public function qris() {
+        $t = $this->model('Qris_model')->trackingSegar();
+        $this->render('owner/qris', $this->meta([
+            'title' => 'Tracking QRIS', 'active' => 'qris', 'css' => ['admin', 'owner'], 'js' => ['owner', 'qris-track'],
+            'ring' => $t['ringkasan'], 'rows' => $t['rows'], 'dataRoute' => 'owner/qrisdata',
+        ]));
+    }
+
+    /* GET /owner/qrisdata — dipolling halaman tracking */
+    public function qrisdata() {
+        $t = $this->model('Qris_model')->trackingSegar();
+        ob_start();
+        partial('templates/qris_track', ['ring' => $t['ringkasan'], 'rows' => $t['rows']]);
+        $this->json(['ok' => true, 'html' => (string) ob_get_clean()]);
+    }
+
     /* /owner/access — Hak Akses & Kendali Sistem */
     public function access() {
         $owner = $this->model('Owner_model');

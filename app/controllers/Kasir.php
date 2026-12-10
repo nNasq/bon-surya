@@ -41,7 +41,26 @@ class Kasir extends Controller {
         } catch (Throwable $e) {
             error_log('[Midtrans] kasir: ' . $e->getMessage());
         }
-        $this->json(['ok' => true, 'orders' => $kasir->antrean(), 'shift' => $kasir->shift(), 'lunas' => $kasir->lunas(), 'qrisLunas' => $qrisLunas]);
+        $this->json(['ok' => true, 'orders' => $kasir->antrean(), 'shift' => $kasir->shift(), 'lunas' => $kasir->lunas(), 'qrisLunas' => $qrisLunas, 'qrisTrack' => $this->qrisTrack()]);
+    }
+
+    /* Transaksi QRIS terbaru untuk panel tracking di layar kasir */
+    private function qrisTrack(): array {
+        try {
+            $out = [];
+            foreach ($this->model('Qris_model')->tracking(8) as $r) {
+                [$lbl, $cls] = Qris_model::labelStatus((string) $r['status']);
+                $out[] = [
+                    'id' => (string) $r['mt_order_id'], 'meja' => (string) ($r['meja'] ?? '-'), 'ref' => (string) $r['order_code'],
+                    'amount' => (int) $r['amount'], 'status' => (string) $r['status'], 'label' => $lbl,
+                    'jam' => date('H:i:s', strtotime((string) ($r['paid_at'] ?: $r['created_at']))),
+                ];
+            }
+            return $out;
+        } catch (Throwable $e) {
+            error_log('[Midtrans] kasir tracking: ' . $e->getMessage());
+            return [];
+        }
     }
 
     /* POST /kasir/bayar {id, via: Tunai|Debit|Online, diskon, bagian?, diterima} */
