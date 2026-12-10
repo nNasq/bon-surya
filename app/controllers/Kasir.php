@@ -30,7 +30,18 @@ class Kasir extends Controller {
     /* GET /kasir/data — dipanggil berkala oleh layar kasir: antrean terbaru (pesanan debit baru muncul + notifikasi) */
     public function data() {
         $kasir = $this->model('Kasir_model');
-        $this->json(['ok' => true, 'orders' => $kasir->antrean(), 'shift' => $kasir->shift(), 'lunas' => $kasir->lunas()]);
+        $qrisLunas = [];
+        try {
+            $qris = $this->model('Qris_model');
+            $qris->sinkronPending();
+            foreach ($qris->kedaluwarsa() as $oid) {
+                $this->model('Cart_model')->batalkanPesanan($oid, null);
+            }
+            $qrisLunas = $qris->baruLunas();
+        } catch (Throwable $e) {
+            error_log('[Midtrans] kasir: ' . $e->getMessage());
+        }
+        $this->json(['ok' => true, 'orders' => $kasir->antrean(), 'shift' => $kasir->shift(), 'lunas' => $kasir->lunas(), 'qrisLunas' => $qrisLunas]);
     }
 
     /* POST /kasir/bayar {id, via: Tunai|Debit|Online, diskon, bagian?, diterima} */
@@ -42,6 +53,13 @@ class Kasir extends Controller {
         );
         if (is_string($r)) {
             $this->json(['ok' => false, 'error' => $r], 422);
+        }
+        $qris = $this->model('Qris_model');
+        try {   // dibayar di kasir: QR yang masih aktif dimatikan agar pelanggan tidak membayar dua kali
+            $oid = (int) db_val('SELECT id FROM pbl_orders WHERE order_code = ?', [strtoupper(trim((string) $in['id']))]);
+            $qris->batalkanQr($oid);
+        } catch (Throwable $e) {
+            error_log('[Midtrans] ' . $e->getMessage());
         }
         $this->json(['ok' => true] + $r);
     }

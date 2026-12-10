@@ -43,8 +43,8 @@ class Midtrans
         return $json;
     }
 
-    /** Buat QRIS untuk satu pesanan. Mengembalikan URL gambar QR (PNG) dari Midtrans. */
-    public static function buatQris(string $orderId, int $total, int $menit): string
+    /** Buat QRIS. Mengembalikan ['url' => gambar QR, 'trx' => transaction_id]. */
+    public static function buatQris(string $orderId, int $total, int $menit): array
     {
         $r = self::call('POST', '/v2/charge', [
             'payment_type'        => 'qris',
@@ -54,10 +54,25 @@ class Midtrans
         ]);
         foreach ($r['actions'] ?? [] as $a) {
             if (($a['name'] ?? '') === 'generate-qr-code') {
-                return (string) $a['url'];
+                return ['url' => (string) $a['url'], 'trx' => (string) ($r['transaction_id'] ?? '')];
             }
         }
         throw new RuntimeException('Gagal membuat QRIS: ' . ($r['status_message'] ?? 'respons tidak dikenal'));
+    }
+
+    public static function batal(string $orderId): array
+    {
+        return self::call('POST', '/v2/' . rawurlencode($orderId) . '/cancel');
+    }
+
+    /** Verifikasi notifikasi: SHA512(order_id + status_code + gross_amount + secret). */
+    public static function signatureValid(array $n): bool
+    {
+        if (MIDTRANS_SIGNATURE_KEY === '') {
+            return false;
+        }
+        $hit = hash('sha512', ($n['order_id'] ?? '') . ($n['status_code'] ?? '') . ($n['gross_amount'] ?? '') . MIDTRANS_SIGNATURE_KEY);
+        return hash_equals($hit, (string) ($n['signature_key'] ?? ''));
     }
 
     /** Status transaksi: pending | settlement | expire | cancel | deny. */

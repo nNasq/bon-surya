@@ -8,47 +8,51 @@ class Payment extends Controller {
 
     public function index() {
         $cartModel = $this->model('Cart_model');
-        if ($cartModel->tunaiMenunggu() && !$cartModel->batalkanTunai()) {
-            $cartModel->selesaikanTunai();       // sudah dilunasi kasir: lanjut ke Status
-            redirect('status');
-        }
+        $qris      = $this->model('Qris_model');
 
-        $cart = $cartModel->summary();
-        if ($cart['items'] === 0) {
-            redirect('home');
+        $order = $cartModel->tunaiMenunggu();
+        if ($order !== null && ($order['metode'] ?? '') !== 'qris') {
+            if (!$cartModel->batalkanTunai()) {
+                $cartModel->selesaikanTunai();
+                redirect('status');
+            }
+            $order = null;
         }
-
-        /* Batas bayar dihitung di server (bukan di browser) supaya tidak reset saat halaman dimuat ulang */
-        if (empty($_SESSION['pay_until'])) {
+        if ($order === null) {
+            if ($cartModel->summary()['items'] === 0) {
+                redirect('home');
+            }
             $_SESSION['pay_until'] = time() + BATAS_BAYAR;
-        }
-        $sisa = max(0, (int) $_SESSION['pay_until'] - time());
-        if ($sisa === 0) {
-            redirect('payment/gagal');   // waktu habis (mis. halaman dibuka lagi setelah kedaluwarsa)
-        }
-
-        /* QRIS dari Mutasiku: dibuat sekali per kode ref (kode ref baru = QRIS baru) */
-        $kode = ltrim($cartModel->ref(), '#');
-        $q = $_SESSION['qris'] ?? null;
-        if (!$q || $q['ref'] !== $kode) {
-            try {
-                $r = Mutasiku::buatQris($kode, (int) $cart['total']);
-                $_SESSION['qris'] = ['ref' => $kode, 'url' => $r['url'], 'payment_id' => $r['payment_id'], 'total' => $r['total'], 'cek_at' => 0];
-            } catch (Throwable $e) {
-                /* Mutasiku bermasalah (API key belum diisi / salah, gangguan jaringan): jangan jatuhkan halaman ke error 500,
-                   catat penyebab aslinya di log dan kembalikan pelanggan ke checkout supaya bisa memilih Debit / Tunai. */
-                error_log('[Mutasiku] gagal membuat QRIS: ' . $e->getMessage());
-                unset($_SESSION['qris'], $_SESSION['pay_until']);
-                $_SESSION['bayar_flash'] = 'QRIS sedang tidak bisa dipakai. Silakan pilih Kartu Debit atau Bayar Tunai.';
+            $cartModel->checkout('qris', true);          // pesanan BELUM LUNAS: langsung terlihat di kasir
+            if ($cartModel->tunaiMenunggu() === null) {
                 redirect('checkout');
             }
+            redirect('payment');
+        }
+        if (($cartModel->progress((int) $order['id'])['bayar'] ?? '') === 'paid') {
+            $cartModel->selesaikanTunai();
+            redirect('status');
+        }
+        $sisa = max(0, (int) ($_SESSION['pay_until'] ?? 0) - time());
+        if ($sisa === 0) {
+            redirect('payment/gagal');
+        }
+
+        try {
+            $q = $qris->qr((int) $order['id'], ltrim($order['ref'], '#'), (int) $order['sum']['total']);
+        } catch (Throwable $e) {
+            error_log('[Midtrans] gagal membuat QRIS: ' . $e->getMessage());
+            $cartModel->batalkanTunai();
+            unset($_SESSION['pay_until']);
+            $_SESSION['bayar_flash'] = 'QRIS sedang tidak bisa dipakai. Silakan pilih Kartu Debit atau Bayar Tunai.';
+            redirect('checkout');
         }
 
         $data = [
-            'layout' => 'customer', 'bodyClass' => 'wide',   // tanpa 'cols': halaman ini sudah punya grid 2 kolom sendiri (.pay-layout)
+            'layout' => 'customer', 'bodyClass' => 'wide',
             'title' => 'Pembayaran', 'css' => ['payment'], 'js' => ['payment'],
-            'meja' => meja(), 'cart' => $cart, 'ref' => $cartModel->ref(), 'sisa' => $sisa,
-            'qrUrl' => $_SESSION['qris']['url'], 'qrTotal' => (int) $_SESSION['qris']['total'], 'urlCek' => url('payment/cek'),
+            'meja' => meja(), 'cart' => $order['sum'], 'ref' => $order['ref'], 'sisa' => $sisa,
+            'qrUrl' => $q['qr_url'], 'qrTotal' => (int) $q['amount'], 'urlCek' => url('payment/cek'),
         ];
 
         $this->view('templates/header', $data);
@@ -147,6 +151,12 @@ class Payment extends Controller {
      */
     public function gagal() {
         $cartModel = $this->model('Cart_model');
+        $until = (int) ($_SESSION['pay_until'] ?? 0);
+        $o = $cartModel->tunaiMenunggu();
+        if ($o !== null && ($o['metode'] ?? '') === 'qris' && $until > 0 && $until <= time() && !$cartModel->batalkanTunai()) {
+            $cartModel->selesaikanTunai();       // ternyata dibayar di detik terakhir
+            redirect('status');
+        }
         $cart = $cartModel->summary();
         if ($cart['items'] === 0) {
             redirect('home');
@@ -168,48 +178,17 @@ class Payment extends Controller {
         $this->view('templates/footer', $data);
     }
 
-    /* GET /payment/cek — dipanggil browser tiap beberapa detik: cek status bayar (webhook Mutasiku), bila sudah dibayar buat pesanan LUNAS */
+    /* GET /payment/cek — dipolling halaman QRIS tiap 3 detik */
     public function cek() {
         $cartModel = $this->model('Cart_model');
         $order = $cartModel->order();
-
-        if ($cartModel->summary()['items'] === 0) {              // sudah diproses oleh panggilan sebelumnya
-            $this->json(['ok' => true, 'lunas' => $order !== null && ($order['metode'] ?? '') === 'qris', 'next' => url('status')]);
-        }
-
-        $kode = ltrim($cartModel->ref(), '#');
-        $q = $_SESSION['qris'] ?? null;
-        if (!$q || $q['ref'] !== $kode) {
+        if ($order === null || ($order['metode'] ?? '') !== 'qris') {
             $this->json(['ok' => true, 'lunas' => false]);
         }
-
-        /* Sumber utama: webhook Mutasiku (Webhook::mutasiku) yang menandai baris pembayaran 'paid'. */
-        $lunas = false;
-        try {
-            $lunas = Mutasiku::sudahLunas($kode);
-            /* Cadangan bila webhook terlambat/gagal: tanya status langsung, paling sering tiap 10 detik */
-            if (!$lunas && time() - (int) ($q['cek_at'] ?? 0) >= 10) {
-                $_SESSION['qris']['cek_at'] = time();
-                $st = Mutasiku::status((string) ($q['payment_id'] ?? ''));
-                if (in_array(strtoupper((string) ($st['status'] ?? '')), ['PAID', 'COMPLETED'], true)) {
-                    $lunas = Mutasiku::tandaiLunas($kode, (int) round((float) ($st['amount'] ?? $st['totalAmount'] ?? 0)));
-                }
-            }
-        } catch (Throwable $e) {
-            error_log('[Mutasiku] ' . $e->getMessage());
-            $this->json(['ok' => true, 'lunas' => false]);        // gangguan sesaat: coba lagi pada polling berikutnya
-        }
-
-        /* Nominal yang dibayar harus sama dengan total keranjang saat ini (seperti pemeriksaan gross_amount pada Midtrans dulu) */
-        if ($lunas && (int) db_val('SELECT amount FROM pbl_mutasiku_payments WHERE order_code = ?', [$kode]) !== (int) $cartModel->summary()['total']) {
-            error_log('[Mutasiku] order ' . $kode . ' lunas tetapi total keranjang berbeda dari nominal QRIS');
-            $lunas = false;
-        }
-        if ($lunas) {
-            if (!$cartModel->checkout('qris', false, true)) {
-                $this->json(['ok' => true, 'lunas' => false]);
-            }
-            unset($_SESSION['qris']);
+        $this->model('Qris_model')->sinkronPending((int) $order['id']);
+        $lunas = ($cartModel->progress((int) $order['id'])['bayar'] ?? '') === 'paid';
+        if ($lunas && !empty($order['menunggu'])) {
+            $cartModel->selesaikanTunai();
         }
         $this->json(['ok' => true, 'lunas' => $lunas, 'next' => url('status')]);
     }

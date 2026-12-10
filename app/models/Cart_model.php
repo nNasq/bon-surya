@@ -427,11 +427,27 @@ class Cart_model
             return false;
         }
         $oid = (int) $o['id'];
+        if (($o['metode'] ?? '') === 'qris') {
+            require_once __DIR__ . '/Qris_model.php';
+            (new Qris_model())->batalkanQr($oid);
+        }
+        if (!$this->batalkanPesanan($oid, CustomerSession::id())) {
+            return false;
+        }
 
+        unset($_SESSION['order']['menunggu']);
+        unset($_SESSION['ref']);          // kode pesanan yang dibatalkan tidak dipakai lagi; pesanan berikutnya mendapat kode baru
+        $this->pulihkanOrderLama();
+        return true;
+    }
+
+    /** Batalkan pesanan belum dibayar tanpa bergantung pada sesi browser ($sid null = dipanggil sistem). */
+    public function batalkanPesanan(int $oid, ?int $sid): bool
+    {
         $pdo = db();
         try {
             $pdo->beginTransaction();
-            $row = db_one('SELECT payment_status, status_order, table_id, voucher_id FROM pbl_orders WHERE id = ? AND session_id = ? FOR UPDATE', [$oid, CustomerSession::id()]);
+            $row = db_one('SELECT payment_status, status_order, table_id, voucher_id FROM pbl_orders WHERE id = ? AND session_id = COALESCE(CAST(? AS INTEGER), session_id) FOR UPDATE', [$oid, $sid]);
             if ($row !== null && $row['payment_status'] === 'unpaid' && $row['status_order'] !== 'cancelled') {
                 $kembali = db_all(
                     'UPDATE pbl_menu m SET stock_qty = m.stock_qty + c.n
@@ -466,10 +482,6 @@ class Cart_model
             }
             throw $ex;
         }
-
-        unset($_SESSION['order']['menunggu']);
-        unset($_SESSION['ref']);          // kode pesanan yang dibatalkan tidak dipakai lagi; pesanan berikutnya mendapat kode baru
-        $this->pulihkanOrderLama();
         return true;
     }
 

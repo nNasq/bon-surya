@@ -29,7 +29,7 @@
     document.body.appendChild(f);
   }
 
-  const STATUS = { siap: ['Siap dibayar', true], masak: ['', false], sebagian: ['Sebagian', false], debit: ['Debit · ke meja', false] };
+  const STATUS = { siap: ['Siap dibayar', true], masak: ['', false], sebagian: ['Sebagian', false], debit: ['Debit · ke meja', false], qris: ['QRIS · menunggu', false] };
 
   const calc = o => {
     const sub = o.items.reduce((n, i) => n + i[0] * i[2], 0);
@@ -351,6 +351,24 @@
       : '';
   }
 
+  /* Kotak "QRIS berhasil" (5 menit terakhir) + notifikasi sekali per transaksi */
+  const sudahNotif = new Set();
+  function renderQris(list) {
+    let box = $('#qrisBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'qrisBox';
+      box.setAttribute('role', 'status');
+      box.style.cssText = 'padding:8px 12px;margin:8px 0;border-radius:8px;background:#e6f6ea;color:#14532d';
+      $('#queue').before(box);
+    }
+    box.hidden = !list.length;
+    box.textContent = list.length ? 'QRIS berhasil: ' + list.map(q => 'Meja ' + q.meja + ' (' + rp(+q.amount) + ')').join(' · ') : '';
+    const baru = list.filter(q => !sudahNotif.has(q.id));
+    baru.forEach(q => sudahNotif.add(q.id));
+    if (baru.length) { beep(); toast(baru.map(q => 'Meja ' + q.meja + ': pembayaran QRIS BERHASIL').join(' | '), 9000); }
+  }
+
   let polling = false;
   async function segarkan() {
     if (polling || paying || document.hidden) return;
@@ -386,6 +404,7 @@
       if (curHilang) select(orders.length ? orders[0].id : null);
       else renderQueue();
       renderDebitBox();
+      renderQris(d.qrisLunas || []);
 
       if (baru.length) {
         beep();

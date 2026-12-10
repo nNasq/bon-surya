@@ -29,6 +29,14 @@
             <span class="c1"></span><span class="c2"></span>
           </div>
 
+          <?php if (str_contains(MIDTRANS_BASE_URL, 'sandbox')): ?>
+          <form action="https://simulator.sandbox.midtrans.com/v2/qris/payment" method="post" target="_blank">
+            <input type="hidden" name="qrCodeUrl" value="<?= e($qrUrl) ?>">
+            <button type="submit" class="app-btn app-btn--dark btn-block">Bayar di Simulator Midtrans</button>
+          </form>
+          <p style="font-size:12px">Mode uji coba: jangan pindai QR ini dengan e-wallet atau m-banking asli.</p>
+          <?php endif; ?>
+
           <button class="app-btn app-btn--soft btn-block" id="btnSave"><i data-ico="download"></i> Simpan Gambar</button>
 
           <div class="wallets">

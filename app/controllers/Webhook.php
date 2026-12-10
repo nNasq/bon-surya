@@ -9,6 +9,20 @@ declare(strict_types=1);
  */
 class Webhook extends Controller
 {
+    /* POST /webhook/midtrans — Payment Notification URL di dashboard Midtrans */
+    public function midtrans()
+    {
+        $n = json_decode((string) file_get_contents('php://input'), true);
+        if (!is_post() || !is_array($n) || !Midtrans::signatureValid($n)) {
+            $this->json(['received' => false], 403);
+        }
+        $mt = (string) $n['order_id'];
+        if (db_val('SELECT 1 FROM pbl_midtrans_payments WHERE mt_order_id = ?', [$mt]) !== null) {
+            $this->model('Qris_model')->sinkron($mt);   // gagal = HTTP 500, Midtrans akan mengirim ulang
+        }
+        $this->json(['received' => true]);
+    }
+
     /* POST /webhook/mutasiku */
     public function mutasiku()
     {

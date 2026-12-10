@@ -31,6 +31,11 @@ class Kasir_model
             $debit[(int) $d['order_id']] = true;
         }
 
+        $qr = [];
+        foreach (db_all("SELECT order_id FROM pbl_payments WHERE order_id IN ($in) AND payment_method = 'qris' AND payment_status = 'pending'", $ids) as $d) {
+            $qr[(int) $d['order_id']] = true;
+        }
+
         $bayar = [];
         foreach (db_all(
             "SELECT order_id, COUNT(*) AS n, SUM(amount_paid - change_amount) AS s
@@ -66,7 +71,7 @@ class Kasir_model
             [$k, $dibayar] = $bayar[$id] ?? [0, 0];
             $sebagian = $o['payment_status'] === 'partial';
             $minta  = isset($debit[$id]) && !$sebagian;                 // menunggu konfirmasi debit di meja
-            $status = $sebagian ? 'sebagian' : ($minta ? 'debit' : (($semuaSiap[$id] ?? false) ? 'siap' : 'masak'));
+            $status = $sebagian ? 'sebagian' : ($minta ? 'debit' : (isset($qr[$id]) ? 'qris' : (($semuaSiap[$id] ?? false) ? 'siap' : 'masak')));
             $sub = (int) $o['subtotal'];
             $vDisc = min((int) $o['voucher_discount'], $sub);                 // potongan voucher customer (tetap)
             $manual = max(0, (int) $o['discount'] - $vDisc);                   // sisanya = diskon tambahan dari kasir
@@ -76,7 +81,7 @@ class Kasir_model
                 'tipe'      => $o['order_type'] === 'takeaway' ? 'Bawa pulang' : 'Makan di tempat',
                 'pelanggan' => (string) ($o['customer_name'] ?: 'Tamu Meja ' . ($o['table_number'] ?? '-')),
                 'status'    => $status,
-                'tone'      => ['siap' => 'yellow', 'masak' => 'orange', 'sebagian' => 'red', 'debit' => 'blue'][$status],
+                'tone'      => ['siap' => 'yellow', 'masak' => 'orange', 'sebagian' => 'red', 'debit' => 'blue', 'qris' => 'orange'][$status],
                 'debit'     => $minta,
                 'dibayar'   => $dibayar,
                 'diskon'    => $sub > 0 ? (int) round($manual / $sub * 100) : 0,       // persen diskon tambahan kasir

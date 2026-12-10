@@ -74,6 +74,9 @@ define('SESSION_DB', getenv('SESSION_DRIVER') === 'db' || (bool) getenv('VERCEL'
 define('MIDTRANS_SERVER_KEY', trim((string) getenv('MIDTRANS_SERVER_KEY')));   // isi lewat environment variable, jangan ditulis di kode
 define('MIDTRANS_BASE_URL', rtrim(trim((string) getenv('MIDTRANS_BASE_URL')) ?: 'https://api.sandbox.midtrans.com', '/'));   // sandbox. Produksi: https://api.midtrans.com
 
+/* Kunci verifikasi webhook. Akun baru/yang sudah ganti key punya Signature Secret Key terpisah; bila kosong dipakai Server Key. */
+define('MIDTRANS_SIGNATURE_KEY', trim((string) getenv('MIDTRANS_SIGNATURE_KEY')) ?: MIDTRANS_SERVER_KEY);
+
 /* ===== MUTASIKU (payment gateway QRIS) — semuanya lewat environment variable di Vercel, jangan ditulis di kode =====
  * MUTASIKU_API_KEY         : API key dari dashboard Mutasiku
  * MUTASIKU_WALLET_ID       : walletAccountId (UUID akun wallet untuk gateway)
