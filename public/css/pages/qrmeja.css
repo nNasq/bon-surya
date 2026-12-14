@@ -33,3 +33,5 @@
 .qr-addbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
 .qr-addbar small { color: var(--ink-2); font-size: 14px; }
 @media print { .qr-addbar { display: none !important; } }
+.qr-act + .qr-act { margin-top: 8px; }
+.qr-act .qr-del { color: var(--a-red); }

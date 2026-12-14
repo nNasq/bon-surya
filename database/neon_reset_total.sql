@@ -185,14 +185,16 @@ CREATE TABLE IF NOT EXISTS pbl_promo_menu (
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS pbl_tables (
     id           SERIAL PRIMARY KEY,
-    table_number VARCHAR(10) NOT NULL UNIQUE,
+    table_number VARCHAR(10) NOT NULL,
     section      VARCHAR(30) NULL,
     capacity     INTEGER     NOT NULL DEFAULT 4 CHECK (capacity > 0),
     status       VARCHAR(20) NOT NULL DEFAULT 'available',       -- available | occupied | ready_to_serve | eating | delayed
     waiter_id    INTEGER     NULL REFERENCES pbl_users (id) ON DELETE SET NULL,
     qr_token     VARCHAR(64) NULL UNIQUE,                        -- cadangan untuk QR lama
-    unique_code  VARCHAR(12) NOT NULL DEFAULT pbl_random_code(8) CONSTRAINT pbl_tables_unique_code_key UNIQUE
+    unique_code  VARCHAR(12) NOT NULL DEFAULT pbl_random_code(8) CONSTRAINT pbl_tables_unique_code_key UNIQUE,
+    deleted_at   TIMESTAMP   NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tables_number_aktif ON pbl_tables (table_number) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS pbl_customer_sessions (
     id           SERIAL PRIMARY KEY,
@@ -455,7 +457,7 @@ VALUES ('1', 'Area Indoor AC', 4, 'available'), ('2', 'Area Indoor AC', 4, 'avai
        ('5', 'Area Indoor AC', 6, 'available'), ('6', 'Area Indoor AC', 6, 'available'),
        ('7', 'Area Outdoor',   4, 'available'), ('8', 'Area Outdoor',   4, 'available'),
        ('9', 'Area Outdoor',   4, 'available'), ('10','Area Outdoor',   4, 'available')
-ON CONFLICT (table_number) DO NOTHING;
+ON CONFLICT (table_number) WHERE deleted_at IS NULL DO NOTHING;
 
 -- 3) Lima menu pertama (menu_tambahan.sql akan menambah 8 menu lain dan memasang semua foto).
 --    Kategori: 1 = Kopi & Minuman, 2 = Makanan Utama, 3 = Snack.

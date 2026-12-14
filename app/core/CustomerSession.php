@@ -22,10 +22,10 @@ class CustomerSession
             return false;
         }
         try {
-            $table = db_one('SELECT id FROM pbl_tables WHERE unique_code = ? OR upper(qr_token) = ?', [$kode, $kode]);
+            $table = db_one('SELECT id FROM pbl_tables WHERE (unique_code = ? OR upper(qr_token) = ?) AND deleted_at IS NULL', [$kode, $kode]);
         } catch (PDOException $ex) {
             /* kolom unique_code belum ada (kode_meja.sql belum dijalankan): pakai token lama */
-            $table = db_one('SELECT id FROM pbl_tables WHERE upper(qr_token) = ?', [$kode]);
+            $table = db_one('SELECT id FROM pbl_tables WHERE upper(qr_token) = ? AND deleted_at IS NULL', [$kode]);
         }
         if ($table === null) {
             return false;

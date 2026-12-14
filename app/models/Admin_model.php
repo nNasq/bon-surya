@@ -59,7 +59,7 @@ class Admin_model
                         SELECT 1 FROM pbl_orders o WHERE o.table_id = t.id AND o.status_order NOT IN ('completed', 'cancelled'))) AS kosong,
                     COUNT(*) FILTER (WHERE EXISTS (
                         SELECT 1 FROM pbl_orders o WHERE o.table_id = t.id AND o.status_order <> 'cancelled' AND o.payment_status IN ('unpaid', 'partial'))) AS bayar
-               FROM pbl_tables t"
+               FROM pbl_tables t WHERE t.deleted_at IS NULL"
         );
         return ['total' => (int) $r['total'], 'terisi' => (int) $r['terisi'], 'kosong' => (int) $r['kosong'], 'bayar' => (int) $r['bayar']];
     }
@@ -70,11 +70,14 @@ class Admin_model
         return array_map(fn($t) => [
             'id' => (int) $t['id'], 'no' => (string) $t['table_number'], 'area' => (string) ($t['section'] ?? ''),
             'kursi' => (int) $t['capacity'], 'kode' => kode_meja((string) $t['unique_code']), 'raw' => (string) $t['unique_code'],
-        ], db_all('SELECT id, table_number, section, capacity, unique_code FROM pbl_tables ORDER BY ' . urut_meja('pbl_tables')));
+        ], db_all('SELECT id, table_number, section, capacity, unique_code FROM pbl_tables WHERE deleted_at IS NULL ORDER BY ' . urut_meja('pbl_tables')));
     }
 
-    /** Tambah meja baru (kode unik QR dibuat otomatis oleh database). Mengembalikan pesan galat atau null. */
-    public function tambahMeja(string $no, string $area, int $kursi): ?string
+    /**
+     * Tambah (id null) atau ubah meja. Kode unik / QR tidak berubah saat diedit, jadi QR yang sudah tercetak tetap berlaku.
+     * Mengembalikan pesan galat atau null.
+     */
+    public function simpanMeja(?int $id, string $no, string $area, int $kursi): ?string
     {
         $no   = trim(preg_replace('/\s+/', ' ', $no));
         $area = trim(preg_replace('/\s+/', ' ', $area));
@@ -87,22 +90,66 @@ class Admin_model
         if ($kursi < 1 || $kursi > 50) {
             return 'Jumlah kursi harus 1 sampai 50';
         }
-        if (db_val('SELECT 1 FROM pbl_tables WHERE lower(table_number) = lower(?)', [$no]) !== null) {
+        if ($id !== null && db_val('SELECT 1 FROM pbl_tables WHERE id = ? AND deleted_at IS NULL', [$id]) === null) {
+            return 'Meja tidak ditemukan';
+        }
+        if (db_val('SELECT 1 FROM pbl_tables WHERE lower(table_number) = lower(?) AND deleted_at IS NULL AND id <> ?', [$no, (int) $id]) !== null) {
             return 'Meja ' . $no . ' sudah ada';
         }
         try {
-            db_exec("INSERT INTO pbl_tables (table_number, section, capacity, status) VALUES (?, ?, ?, 'available')", [$no, $area !== '' ? $area : null, $kursi]);
+            if ($id === null) {
+                db_exec("INSERT INTO pbl_tables (table_number, section, capacity, status) VALUES (?, ?, ?, 'available')", [$no, $area !== '' ? $area : null, $kursi]);
+            } else {
+                db_exec('UPDATE pbl_tables SET table_number = ?, section = ?, capacity = ? WHERE id = ? AND deleted_at IS NULL', [$no, $area !== '' ? $area : null, $kursi, $id]);
+            }
         } catch (PDOException $ex) {
-            error_log('[tambahMeja] ' . $ex->getMessage());
+            error_log('[simpanMeja] ' . $ex->getMessage());
             return 'Gagal menyimpan meja';
         }
         return null;
     }
 
+    /** Arsipkan meja (tidak dibuang: riwayat pesanan tetap utuh). Ditolak bila masih ada pesanan berjalan. */
+    public function arsipkanMeja(int $id): ?string
+    {
+        $t = db_one('SELECT table_number FROM pbl_tables WHERE id = ? AND deleted_at IS NULL', [$id]);
+        if ($t === null) {
+            return 'Meja tidak ditemukan';
+        }
+        if (db_val("SELECT 1 FROM pbl_orders WHERE table_id = ? AND status_order NOT IN ('completed', 'cancelled') LIMIT 1", [$id]) !== null) {
+            return 'Meja ' . $t['table_number'] . ' masih punya pesanan yang berjalan. Selesaikan dulu sebelum dihapus.';
+        }
+        db_exec("UPDATE pbl_tables SET deleted_at = CURRENT_TIMESTAMP, status = 'available' WHERE id = ? AND deleted_at IS NULL", [$id]);
+        return null;
+    }
+
+    /** Pulihkan meja dari arsip dengan kode QR yang sama. */
+    public function pulihkanMeja(int $id): ?string
+    {
+        $t = db_one('SELECT table_number FROM pbl_tables WHERE id = ? AND deleted_at IS NOT NULL', [$id]);
+        if ($t === null) {
+            return 'Meja di arsip tidak ditemukan';
+        }
+        if (db_val('SELECT 1 FROM pbl_tables WHERE lower(table_number) = lower(?) AND deleted_at IS NULL', [$t['table_number']]) !== null) {
+            return 'Tidak bisa dipulihkan: nomor meja ' . $t['table_number'] . ' sekarang dipakai meja lain';
+        }
+        db_exec("UPDATE pbl_tables SET deleted_at = NULL, status = 'available' WHERE id = ?", [$id]);
+        return null;
+    }
+
+    /** Meja di arsip: [id, judul, info, dihapus] (siap untuk templates/arsip). */
+    public function arsipMeja(): array
+    {
+        return array_map(fn($t) => [
+            'id' => (int) $t['id'], 'judul' => 'Meja ' . $t['table_number'],
+            'info' => trim(($t['section'] ?? '') . ' · ' . (int) $t['capacity'] . ' kursi', ' ·'), 'dihapus' => (string) $t['deleted_at'],
+        ], db_all('SELECT id, table_number, section, capacity, deleted_at FROM pbl_tables WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id DESC'));
+    }
+
     /** Denah meja per area untuk halaman Status Meja. */
     public function meja(): array
     {
-        $tables = db_all('SELECT id, table_number, section, capacity, status FROM pbl_tables ORDER BY ' . urut_meja('pbl_tables'));
+        $tables = db_all('SELECT id, table_number, section, capacity, status FROM pbl_tables WHERE deleted_at IS NULL ORDER BY ' . urut_meja('pbl_tables'));
 
         $per = [];                                               // table_id => agregat pesanan aktif
         foreach (db_all(
@@ -539,7 +586,7 @@ class Admin_model
         $bulanDepan = $awalBulan->modify('+1 month');
         $bulanLalu  = $awalBulan->modify('-1 month');
 
-        $okup = [(int) db_val("SELECT COUNT(*) FROM pbl_tables WHERE status <> 'available'"), (int) db_val('SELECT COUNT(*) FROM pbl_tables')];
+        $okup = [(int) db_val("SELECT COUNT(*) FROM pbl_tables WHERE status <> 'available' AND deleted_at IS NULL"), (int) db_val('SELECT COUNT(*) FROM pbl_tables WHERE deleted_at IS NULL')];
 
         $periode = [
             'hari'   => ['Hari Ini', $now, $besok, $now->modify('-1 day'), $now, 'kemarin', 'Target Harian', TARGET_HARIAN],

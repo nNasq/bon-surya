@@ -19,13 +19,14 @@
   <button type="button" class="btn-brand" id="mejaAdd"><i data-ico="plus"></i> Tambah Meja</button>
   <small><?= count($meja) ?> meja terdaftar. Meja baru otomatis mendapat kode unik dan QR.</small>
 </div>
-<script>window.MEJA_API = <?= json_encode(url('admin/mejasimpan'), JSON_UNESCAPED_SLASHES) ?>;</script>
+<script>window.MEJA_API = <?= json_encode(['simpan' => url('admin/mejasimpan'), 'hapus' => url('admin/mejahapus')], JSON_UNESCAPED_SLASHES) ?>;</script>
 <div class="modal fade adm-modal" id="dlgMeja" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <form id="frmMeja" novalidate autocomplete="off">
         <div class="modal-body">
-          <h3>Tambah Meja</h3>
+          <h3 id="mejaTitle">Tambah Meja</h3>
+          <input type="hidden" id="mId" value="">
           <p class="flash flash--err" id="mejaErr" role="alert" hidden></p>
           <label>Nomor meja<input class="fld" id="mNo" maxlength="10" required placeholder="mis. 12 atau A1"></label>
           <label>Area<input class="fld" id="mArea" maxlength="30" list="mAreaList" placeholder="mis. Area Indoor AC"></label>
@@ -41,7 +42,7 @@
 
 <section class="qr-grid" id="qrGrid" aria-label="Daftar QR meja">
 <?php foreach ($meja as $t): ?>
-  <article class="qr-card" data-no="<?= e($t['no']) ?>" data-kode="<?= e($t['kode']) ?>" data-url="<?= e($t['url']) ?>">
+  <article class="qr-card" data-id="<?= (int) $t['id'] ?>" data-area="<?= e($t['area']) ?>" data-kursi="<?= (int) $t['kursi'] ?>" data-no="<?= e($t['no']) ?>" data-kode="<?= e($t['kode']) ?>" data-url="<?= e($t['url']) ?>">
     <div class="qr-img" role="img" aria-label="QR meja <?= e($t['no']) ?>"></div>
     <h2>Meja <?= e($t['no']) ?></h2>
     <p class="qr-area"><?= e($t['area']) ?> · <?= (int) $t['kursi'] ?> kursi</p>
@@ -51,7 +52,17 @@
       <button class="btn-white" type="button" data-act="print"><i data-ico="printer"></i> Cetak</button>
       <button class="btn-white" type="button" data-act="png"><i data-ico="download"></i> PNG</button>
     </div>
+<?php if (!empty($bolehTambah)): ?>
+    <div class="qr-act">
+      <button class="btn-white" type="button" data-act="edit"><i data-ico="edit"></i> Edit</button>
+      <button class="btn-white qr-del" type="button" data-act="del"><i data-ico="trash"></i> Hapus</button>
+    </div>
+<?php endif; ?>
   </article>
 <?php endforeach; ?>
 </section>
 <?php if (!$meja): ?><p class="dm-none">Belum ada meja.</p><?php endif; ?>
+
+<?php partial('templates/arsip', [
+    'arsipJudul' => 'Arsip Meja', 'arsipApi' => $arsipApi, 'arsipBoleh' => !empty($bolehTambah), 'arsipItems' => $arsip,
+]); ?>

@@ -36,6 +36,7 @@ class Pelayan_model
                     (SELECT MIN(i.ready_at) FROM pbl_order_items i JOIN pbl_orders o ON o.id = i.order_id
                       WHERE o.table_id = t.id AND $aktif AND i.item_status = 'ready') AS siap
                FROM pbl_tables t
+              WHERE t.deleted_at IS NULL
               ORDER BY " . urut_meja('t')
         );
 
@@ -184,7 +185,7 @@ class Pelayan_model
         if (!isset(self::STATUS_MANUAL[$status])) {
             return 'Status tidak dikenal';
         }
-        $t = db_one('SELECT id FROM pbl_tables WHERE table_number = ?', [$no]);
+        $t = db_one('SELECT id FROM pbl_tables WHERE table_number = ? AND deleted_at IS NULL', [$no]);
         if ($t === null) {
             return 'Meja tidak ditemukan';
         }

@@ -396,17 +396,35 @@ class Admin extends Controller {
         $meja = array_map(fn($t) => $t + ['url' => url('scan/qr/' . $t['raw'])], $this->model('Admin_model')->kodeMeja());
         $this->render('admin/qr', $this->meta([
             'title' => 'QR Meja', 'active' => 'qr',
-            'css' => ['admin', 'qrmeja'], 'js' => ['admin', 'qrcode', 'qrmeja'],
+            'css' => ['admin', 'qrmeja'], 'js' => ['admin', 'qrcode', 'qrmeja', 'arsip'],
             'meja' => $meja, 'bolehTambah' => Auth::izin('kelola_meja'),
+            'arsip' => $this->model('Admin_model')->arsipMeja(), 'arsipApi' => url('admin/mejapulih'),
             'areaMeja' => array_values(array_unique(array_filter(array_column($meja, 'area')))),
         ]));
     }
 
-    /* POST /admin/mejasimpan {no, area, kursi} — tambah meja baru; QR-nya langsung muncul di halaman QR Meja */
+    /* POST /admin/mejasimpan {id?, no, area, kursi} — tambah (tanpa id) atau ubah meja */
     public function mejasimpan() {
         $this->wajibEditor('kelola_meja');
         $in  = $this->postJson();
-        $err = $this->model('Admin_model')->tambahMeja((string) ($in['no'] ?? ''), (string) ($in['area'] ?? ''), (int) ($in['kursi'] ?? 0));
+        $id  = (int) ($in['id'] ?? 0);
+        $err = $this->model('Admin_model')->simpanMeja($id > 0 ? $id : null, (string) ($in['no'] ?? ''), (string) ($in['area'] ?? ''), (int) ($in['kursi'] ?? 0));
+        $err !== null ? $this->json(['ok' => false, 'error' => $err], 422) : $this->json(['ok' => true]);
+    }
+
+    /* POST /admin/mejahapus {id} — arsipkan meja */
+    public function mejahapus() {
+        $this->wajibEditor('kelola_meja');
+        $in  = $this->postJson();
+        $err = $this->model('Admin_model')->arsipkanMeja((int) ($in['id'] ?? 0));
+        $err !== null ? $this->json(['ok' => false, 'error' => $err], 422) : $this->json(['ok' => true]);
+    }
+
+    /* POST /admin/mejapulih {id} — pulihkan meja dari arsip */
+    public function mejapulih() {
+        $this->wajibEditor('kelola_meja');
+        $in  = $this->postJson();
+        $err = $this->model('Admin_model')->pulihkanMeja((int) ($in['id'] ?? 0));
         $err !== null ? $this->json(['ok' => false, 'error' => $err], 422) : $this->json(['ok' => true]);
     }
 

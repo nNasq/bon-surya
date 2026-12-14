@@ -75,35 +75,66 @@
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
+  const dlgEl = document.getElementById('dlgMeja');
+  const dlg = dlgEl && window.bootstrap ? bootstrap.Modal.getOrCreateInstance(dlgEl) : null;
+  const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content;
+
+  async function kirim(url, body) {
+    const res = await fetch(url, {
+      method: 'POST', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      body: JSON.stringify(body)
+    });
+    const d = await res.json().catch(() => ({ ok: false, error: 'Respon server tidak valid' }));
+    if (!d.ok) throw new Error(d.error || 'Gagal menyimpan');
+    return d;
+  }
+
+  function bukaForm(card) {
+    const frm = document.getElementById('frmMeja');
+    frm.reset();
+    document.getElementById('mejaErr').hidden = true;
+    document.getElementById('mejaTitle').textContent = card ? 'Edit Meja ' + card.dataset.no : 'Tambah Meja';
+    document.getElementById('mId').value = card ? card.dataset.id : '';
+    document.getElementById('mNo').value = card ? card.dataset.no : '';
+    document.getElementById('mArea').value = card ? card.dataset.area : '';
+    document.getElementById('mKursi').value = card ? card.dataset.kursi : 4;
+    dlg.show();
+  }
+
+  async function hapus(card) {
+    if (!window.confirm('Hapus Meja ' + card.dataset.no + '? Meja dipindah ke Arsip dan QR-nya tidak bisa dipakai pelanggan. Riwayat pesanan tetap aman, dan meja bisa dipulihkan kapan saja.')) return;
+    try {
+      await kirim(window.MEJA_API.hapus, { id: +card.dataset.id });
+      toast('Meja dipindah ke arsip. Memuat ulang...');
+      setTimeout(() => location.reload(), 500);
+    } catch (ex) { toast(ex.message); }
+  }
+
   grid.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const card = b.closest('.qr-card');
-    if (b.dataset.act === 'print') cetak(card); else unduh(card);
+    if (b.dataset.act === 'print') cetak(card);
+    else if (b.dataset.act === 'png') unduh(card);
+    else if (b.dataset.act === 'edit' && dlg) bukaForm(card);
+    else if (b.dataset.act === 'del') hapus(card);
   });
   document.getElementById('qrAll').addEventListener('click', () => cetak(null));
 
-  /* Tambah meja baru */
-  const dlgEl = document.getElementById('dlgMeja');
-  if (dlgEl && window.bootstrap) {
-    const dlg = bootstrap.Modal.getOrCreateInstance(dlgEl);
+  /* Form tambah / edit meja */
+  if (dlg) {
     const frm = document.getElementById('frmMeja'), err = document.getElementById('mejaErr'), save = document.getElementById('mejaSave');
-    const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content;
-    document.getElementById('mejaAdd').addEventListener('click', () => {
-      frm.reset(); err.hidden = true; dlg.show();
-    });
+    document.getElementById('mejaAdd').addEventListener('click', () => bukaForm(null));
     dlgEl.addEventListener('shown.bs.modal', () => document.getElementById('mNo').focus());
     frm.addEventListener('submit', async e => {
       e.preventDefault();
       save.disabled = true; err.hidden = true;
       try {
-        const res = await fetch(window.MEJA_API, {
-          method: 'POST', cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-          body: JSON.stringify({ no: document.getElementById('mNo').value, area: document.getElementById('mArea').value, kursi: +document.getElementById('mKursi').value })
+        await kirim(window.MEJA_API.simpan, {
+          id: +document.getElementById('mId').value || 0, no: document.getElementById('mNo').value,
+          area: document.getElementById('mArea').value, kursi: +document.getElementById('mKursi').value
         });
-        const d = await res.json().catch(() => ({ ok: false, error: 'Respon server tidak valid' }));
-        if (!d.ok) throw new Error(d.error || 'Gagal menyimpan');
-        dlg.hide(); toast('Meja ditambahkan. Memuat ulang...');
+        dlg.hide(); toast('Meja tersimpan. Memuat ulang...');
         setTimeout(() => location.reload(), 500);
       } catch (ex) { err.textContent = ex.message; err.hidden = false; }
       save.disabled = false;

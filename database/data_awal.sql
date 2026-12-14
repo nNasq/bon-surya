@@ -31,7 +31,7 @@ VALUES ('1', 'Area Indoor AC', 4, 'available'), ('2', 'Area Indoor AC', 4, 'avai
        ('5', 'Area Indoor AC', 6, 'available'), ('6', 'Area Indoor AC', 6, 'available'),
        ('7', 'Area Outdoor',   4, 'available'), ('8', 'Area Outdoor',   4, 'available'),
        ('9', 'Area Outdoor',   4, 'available'), ('10','Area Outdoor',   4, 'available')
-ON CONFLICT (table_number) DO NOTHING;
+ON CONFLICT (table_number) WHERE deleted_at IS NULL DO NOTHING;
 
 -- 3) Lima menu pertama (menu_tambahan.sql akan menambah 8 menu lain dan memasang semua foto).
 --    Kategori: 1 = Kopi & Minuman, 2 = Makanan Utama, 3 = Snack.
