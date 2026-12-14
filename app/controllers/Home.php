@@ -29,7 +29,7 @@ class Home extends Controller {
             'meja'     => meja(),
             'menu'     => $menu,
             'cart'     => $cartModel->summary(),
-            'kategori' => array_merge(['Best Seller'], $menuModel->kategori()),
+            'kategori' => array_merge(['Best Seller', 'Semua Menu'], $menuModel->kategori()),
         ];
 
         $this->view('templates/header', $data);

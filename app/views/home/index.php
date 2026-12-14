@@ -14,7 +14,8 @@
 
     <nav class="chips" id="chips" aria-label="Kategori">
       <?php foreach ($kategori as $i => $k): ?>
-        <button type="button" class="chip<?= $i === 0 ? ' is-active' : '' ?>" data-kat="<?= $i === 0 ? '__best' : e(strtolower($k)) ?>" data-label="<?= e($k) ?>"><?= $i === 0 ? '<i data-ico="star"></i>' : '' ?><?= e($k) ?></button>
+        <?php $kunci = $i === 0 ? '__best' : ($i === 1 ? '__all' : strtolower($k)); ?>
+        <button type="button" class="chip<?= $i === 0 ? ' is-active' : '' ?>" data-kat="<?= e($kunci) ?>" data-label="<?= e($k) ?>"><?= $i === 0 ? '<i data-ico="star"></i>' : ($i === 1 ? '<i data-ico="utensils"></i>' : '') ?><?= e($k) ?></button>
       <?php endforeach; ?>
     </nav>
 

@@ -115,6 +115,69 @@ class Owner_model
         ));
     }
 
+    public const PERIODE = ['hari' => 'Hari Ini', 'minggu' => '7 Hari Terakhir', 'bulan' => 'Bulan Ini', 'tahun' => 'Tahun Ini'];
+
+    /** Data lengkap untuk cetak laporan satu periode (hari|minggu|bulan|tahun): ringkasan, kanal bayar, kategori, rincian per hari, semua transaksi lunas. */
+    public function cetak(string $r): array
+    {
+        $r     = isset(self::PERIODE[$r]) ? $r : 'hari';
+        $today = new DateTimeImmutable('today');
+        $besok = $today->modify('+1 day');
+        $bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        $tgl   = fn(DateTimeInterface $d) => (int) $d->format('j') . ' ' . $bulan[(int) $d->format('n') - 1] . ' ' . $d->format('Y');
+
+        switch ($r) {
+            case 'minggu': $dari = $today->modify('-6 days');                $sampai = $besok;                       $lalu = $dari->modify('-7 days'); break;
+            case 'bulan':  $dari = $today->modify('first day of this month'); $sampai = $dari->modify('+1 month');    $lalu = $dari->modify('-1 month'); break;
+            case 'tahun':  $dari = new DateTimeImmutable($today->format('Y') . '-01-01'); $sampai = $dari->modify('+1 year'); $lalu = $dari->modify('-1 year'); break;
+            default:       $dari = $today;                                    $sampai = $besok;                       $lalu = $today->modify('-1 day');
+        }
+        $akhirTampil = $sampai->modify('-1 day');
+        $S = fn(DateTimeInterface $d) => Sales_model::ts($d);
+
+        [$omzet, $trx] = $this->sales->ringkas($S($dari), $S($sampai));
+        [$omzetLalu]   = $this->sales->ringkas($S($lalu), $S($dari));
+
+        /* rincian per hari (tahun: per bulan) */
+        $rincian = [];
+        if ($r === 'tahun') {
+            $bln = $this->sales->perBulan((int) $dari->format('Y'));
+            foreach ($bulan as $i => $nm) {
+                if (isset($bln[$i + 1])) {
+                    $rincian[] = [$nm, $bln[$i + 1]];
+                }
+            }
+        } else {
+            $hari = $this->sales->perHari($S($dari), $S($sampai));
+            for ($d = $dari; $d < $sampai; $d = $d->modify('+1 day')) {
+                $rincian[] = [$tgl($d), $hari[$d->format('Y-m-d')] ?? 0];
+            }
+        }
+
+        $trans = array_map(fn($x) => [
+            '#' . $x['order_code'], date('d/m/Y H:i', (int) strtotime($x['paid_at'])),
+            $x['table_number'] !== null ? 'Meja ' . $x['table_number'] : '-',
+            implode(' + ', array_map('label_metode', array_filter(explode(',', (string) $x['metode'])))) ?: '-',
+            (int) $x['total_price'],
+        ], db_all(
+            "SELECT o.order_code, o.paid_at, o.total_price, t.table_number,
+                    (SELECT string_agg(DISTINCT p.payment_method, ',') FROM pbl_payments p WHERE p.order_id = o.id AND p.payment_status = 'paid') AS metode
+               FROM pbl_orders o LEFT JOIN pbl_tables t ON t.id = o.table_id
+              WHERE o.payment_status = 'paid' AND o.paid_at >= ? AND o.paid_at < ?
+              ORDER BY o.paid_at DESC LIMIT 5000",
+            [$S($dari), $S($sampai)]
+        ));
+
+        return [
+            'kunci' => $r, 'judul' => self::PERIODE[$r],
+            'rentang' => $dari == $akhirTampil ? $tgl($dari) : $tgl($dari) . ' – ' . $tgl($akhirTampil),
+            'omzet' => $omzet, 'trx' => $trx, 'rata' => $trx > 0 ? intdiv($omzet, $trx) : 0, 'naik' => self::naik($omzet, $omzetLalu),
+            'kanal' => $this->sales->kanal($S($dari), $S($sampai)), 'kategori' => $this->sales->kategori($S($dari), $S($sampai)),
+            'rincian' => $rincian, 'trans' => $trans,
+            'dicetak' => date('d/m/Y H:i') . ' WIB', 'oleh' => (string) (Auth::user()['nama'] ?? 'Owner'),
+        ];
+    }
+
     /** Daftar staf (selain owner) dari pbl_users. */
     public function staf(): array
     {

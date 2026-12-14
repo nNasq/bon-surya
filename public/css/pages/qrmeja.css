@@ -29,3 +29,7 @@
   body[data-print-one] .qr-card:not(.is-print) { display: none !important; }
   body[data-print-one] .qr-grid { grid-template-columns: 1fr; max-width: 110mm; margin: 0 auto; }
 }
+
+.qr-addbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.qr-addbar small { color: var(--ink-2); font-size: 14px; }
+@media print { .qr-addbar { display: none !important; } }

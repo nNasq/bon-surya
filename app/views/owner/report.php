@@ -7,6 +7,7 @@
     <button data-r="tahun">1 Tahun</button>
     <button data-r="kustom"><i data-ico="calendar"></i> <span id="owKustom">Pilih Tanggal</span></button>
   </div>
+  <a class="ow-btn" id="owCetak" href="<?= e(url('owner/cetak', ['r' => 'hari'])) ?>" data-base="<?= e(url('owner/cetak')) ?>" target="_blank" rel="noopener"><i data-ico="printer"></i> Cetak Laporan</a>
 </section>
 
 <section class="ow-stats ow-stats--2">

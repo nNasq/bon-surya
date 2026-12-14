@@ -14,6 +14,31 @@
   </div>
 </section>
 
+<?php if (!empty($bolehTambah)): ?>
+<div class="qr-addbar">
+  <button type="button" class="btn-brand" id="mejaAdd"><i data-ico="plus"></i> Tambah Meja</button>
+  <small><?= count($meja) ?> meja terdaftar. Meja baru otomatis mendapat kode unik dan QR.</small>
+</div>
+<script>window.MEJA_API = <?= json_encode(url('admin/mejasimpan'), JSON_UNESCAPED_SLASHES) ?>;</script>
+<div class="modal fade adm-modal" id="dlgMeja" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="frmMeja" novalidate autocomplete="off">
+        <div class="modal-body">
+          <h3>Tambah Meja</h3>
+          <p class="flash flash--err" id="mejaErr" role="alert" hidden></p>
+          <label>Nomor meja<input class="fld" id="mNo" maxlength="10" required placeholder="mis. 12 atau A1"></label>
+          <label>Area<input class="fld" id="mArea" maxlength="30" list="mAreaList" placeholder="mis. Area Indoor AC"></label>
+          <datalist id="mAreaList"><?php foreach ($areaMeja as $a): ?><option value="<?= e($a) ?>"><?php endforeach; ?></datalist>
+          <label>Jumlah kursi<input class="fld" id="mKursi" type="number" min="1" max="50" step="1" value="4" required></label>
+          <div class="dlg-act"><button type="button" class="btn-line" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn-brand" id="mejaSave">Simpan</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
+
 <section class="qr-grid" id="qrGrid" aria-label="Daftar QR meja">
 <?php foreach ($meja as $t): ?>
   <article class="qr-card" data-no="<?= e($t['no']) ?>" data-kode="<?= e($t['kode']) ?>" data-url="<?= e($t['url']) ?>">

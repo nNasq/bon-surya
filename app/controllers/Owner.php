@@ -35,6 +35,13 @@ class Owner extends Controller {
         ]));
     }
 
+    /* GET /owner/cetak?r=hari|minggu|bulan|tahun — halaman laporan siap cetak / simpan PDF */
+    public function cetak() {
+        $r = is_string($_GET['r'] ?? null) ? $_GET['r'] : 'hari';
+        $L = $this->model('Owner_model')->cetak($r);
+        $this->view('owner/cetak', ['L' => $L]);
+    }
+
     /* /owner/qris — Tracking Pembayaran QRIS (Midtrans) */
     public function qris() {
         $t = $this->model('Qris_model')->trackingSegar();

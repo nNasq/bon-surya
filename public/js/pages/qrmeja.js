@@ -82,5 +82,33 @@
   });
   document.getElementById('qrAll').addEventListener('click', () => cetak(null));
 
+  /* Tambah meja baru */
+  const dlgEl = document.getElementById('dlgMeja');
+  if (dlgEl && window.bootstrap) {
+    const dlg = bootstrap.Modal.getOrCreateInstance(dlgEl);
+    const frm = document.getElementById('frmMeja'), err = document.getElementById('mejaErr'), save = document.getElementById('mejaSave');
+    const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content;
+    document.getElementById('mejaAdd').addEventListener('click', () => {
+      frm.reset(); err.hidden = true; dlg.show();
+    });
+    dlgEl.addEventListener('shown.bs.modal', () => document.getElementById('mNo').focus());
+    frm.addEventListener('submit', async e => {
+      e.preventDefault();
+      save.disabled = true; err.hidden = true;
+      try {
+        const res = await fetch(window.MEJA_API, {
+          method: 'POST', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+          body: JSON.stringify({ no: document.getElementById('mNo').value, area: document.getElementById('mArea').value, kursi: +document.getElementById('mKursi').value })
+        });
+        const d = await res.json().catch(() => ({ ok: false, error: 'Respon server tidak valid' }));
+        if (!d.ok) throw new Error(d.error || 'Gagal menyimpan');
+        dlg.hide(); toast('Meja ditambahkan. Memuat ulang...');
+        setTimeout(() => location.reload(), 500);
+      } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+      save.disabled = false;
+    });
+  }
+
   render();
 })();

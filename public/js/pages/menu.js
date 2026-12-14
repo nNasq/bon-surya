@@ -54,7 +54,7 @@
     const aktif = chipsEl.querySelector('.chip.is-active');
     let n = 0;
     list.querySelectorAll('.menu-item').forEach(c => {
-      const okKat = kat === '__best' ? c.dataset.fav === '1' : c.dataset.kat === kat;
+      const okKat = kat === '__all' ? true : kat === '__best' ? c.dataset.fav === '1' : c.dataset.kat === kat;
       const okCari = !q || c.dataset.name.includes(q);
       const show = okKat && okCari;
       c.hidden = !show; if (show) n++;
@@ -82,9 +82,10 @@
 
   document.getElementById('btnResetFilter').addEventListener('click', () => {
     searchEl.value = '';
-    const first = chipsEl.querySelector('.chip');
+    const first = chipsEl.querySelector('.chip[data-kat="__all"]') || chipsEl.querySelector('.chip');
     chipsEl.querySelectorAll('.chip').forEach(c => c.classList.toggle('is-active', c === first));
     kat = first.dataset.kat;
+    first.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     terapkan();
   });
 

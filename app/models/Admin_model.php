@@ -73,6 +73,32 @@ class Admin_model
         ], db_all('SELECT id, table_number, section, capacity, unique_code FROM pbl_tables ORDER BY ' . urut_meja('pbl_tables')));
     }
 
+    /** Tambah meja baru (kode unik QR dibuat otomatis oleh database). Mengembalikan pesan galat atau null. */
+    public function tambahMeja(string $no, string $area, int $kursi): ?string
+    {
+        $no   = trim(preg_replace('/\s+/', ' ', $no));
+        $area = trim(preg_replace('/\s+/', ' ', $area));
+        if ($no === '' || mb_strlen($no) > 10) {
+            return 'Nomor meja wajib diisi (maksimal 10 karakter)';
+        }
+        if (mb_strlen($area) > 30) {
+            return 'Nama area maksimal 30 karakter';
+        }
+        if ($kursi < 1 || $kursi > 50) {
+            return 'Jumlah kursi harus 1 sampai 50';
+        }
+        if (db_val('SELECT 1 FROM pbl_tables WHERE lower(table_number) = lower(?)', [$no]) !== null) {
+            return 'Meja ' . $no . ' sudah ada';
+        }
+        try {
+            db_exec("INSERT INTO pbl_tables (table_number, section, capacity, status) VALUES (?, ?, ?, 'available')", [$no, $area !== '' ? $area : null, $kursi]);
+        } catch (PDOException $ex) {
+            error_log('[tambahMeja] ' . $ex->getMessage());
+            return 'Gagal menyimpan meja';
+        }
+        return null;
+    }
+
     /** Denah meja per area untuk halaman Status Meja. */
     public function meja(): array
     {

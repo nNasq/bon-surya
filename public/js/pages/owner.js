@@ -42,6 +42,8 @@
     function draw(k) {
       const d = D[k];
       key = k;
+      const cb = $('#owCetak');
+      if (cb) cb.href = cb.dataset.base + '?r=' + k;
       $('#rOmzet').textContent = rp(d.omzet);
       $('#rNaik').textContent = d.naik;
       $('#rTrx').textContent = d.trx.toLocaleString('id-ID');

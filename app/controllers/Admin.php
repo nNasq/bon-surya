@@ -397,8 +397,17 @@ class Admin extends Controller {
         $this->render('admin/qr', $this->meta([
             'title' => 'QR Meja', 'active' => 'qr',
             'css' => ['admin', 'qrmeja'], 'js' => ['admin', 'qrcode', 'qrmeja'],
-            'meja' => $meja,
+            'meja' => $meja, 'bolehTambah' => Auth::izin('kelola_meja'),
+            'areaMeja' => array_values(array_unique(array_filter(array_column($meja, 'area')))),
         ]));
+    }
+
+    /* POST /admin/mejasimpan {no, area, kursi} — tambah meja baru; QR-nya langsung muncul di halaman QR Meja */
+    public function mejasimpan() {
+        $this->wajibEditor('kelola_meja');
+        $in  = $this->postJson();
+        $err = $this->model('Admin_model')->tambahMeja((string) ($in['no'] ?? ''), (string) ($in['area'] ?? ''), (int) ($in['kursi'] ?? 0));
+        $err !== null ? $this->json(['ok' => false, 'error' => $err], 422) : $this->json(['ok' => true]);
     }
 
     /* /admin/kds — KDS / Dapur */
