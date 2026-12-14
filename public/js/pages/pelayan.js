@@ -135,9 +135,27 @@
   load(init);
   renderAll(); tick();
   setInterval(tick, 1000);
-  /* Ambil data terbaru tiap 5 detik (pesanan siap dari dapur, panggilan baru dari pelanggan) */
-  setInterval(async () => {
-    if (busy || document.hidden) return;
-    try { load(await call(URL_.data)); renderAll(); } catch (err) { /* abaikan, coba lagi */ }
-  }, 5000);
+  /* Auto-refresh: pesanan siap dari dapur & panggilan pelanggan muncul sendiri + bunyi & notifikasi */
+  const kunciAntar = new Set(antar.map(a => a.ref)), kunciAlert = new Set(alerts.map(a => a.id));
+  Live.start({
+    every: 3000,
+    skip: () => busy,
+    run: async signal => {
+      const res = await fetch(URL_.data, { cache: 'no-store', signal, headers: { 'Accept': 'application/json' } });
+      const d = await res.json();
+      if (!d.ok) throw new Error(d.error || 'Gagal');
+      if (busy) return;
+      load(d); renderAll();
+      const siap = antar.filter(a => !kunciAntar.has(a.ref));
+      const panggil = alerts.filter(a => !kunciAlert.has(a.id));
+      antar.forEach(a => kunciAntar.add(a.ref)); alerts.forEach(a => kunciAlert.add(a.id));
+      if (siap.length || panggil.length) {
+        Live.beep();
+        toast([].concat(
+          siap.map(a => 'Meja ' + a.no + ': pesanan siap diantar'),
+          panggil.map(a => 'Meja ' + a.no + (a.jenis === 'bantuan' ? ' memanggil pelayan' : ' minta bill'))
+        ).join(' | '), 6000);
+      }
+    }
+  });
 })();

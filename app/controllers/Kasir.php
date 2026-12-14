@@ -14,7 +14,7 @@ class Kasir extends Controller {
 
         $data = [
             'layout' => 'kasir', 'bodyClass' => 'ks-body',
-            'title' => 'Kasir', 'css' => ['kasir'], 'js' => ['kasir'],
+            'title' => 'Kasir', 'css' => ['kasir'], 'js' => ['live', 'kasir'],
             'antrean' => $antrean,
             'split'   => count(array_filter($antrean, fn($o) => $o['split'] !== null)),
             'lunas'   => $kasir->lunas(),

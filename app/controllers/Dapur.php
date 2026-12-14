@@ -22,7 +22,7 @@ class Dapur extends Controller {
 
         $data = [
             'layout' => 'dapur', 'bodyClass' => 'dp-body',
-            'title' => 'Dapur', 'css' => ['dapur'], 'js' => ['dapur'],
+            'title' => 'Dapur', 'css' => ['dapur'], 'js' => ['live', 'dapur'],
             'n' => $n, 'rataMenit' => $dpData['rata'],
             'dpData' => $dpData + ['url' => ['data' => url('dapur/data'), 'maju' => url('dapur/maju'), 'stok' => url('dapur/stok')]],
         ];

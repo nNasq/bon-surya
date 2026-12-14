@@ -15,7 +15,7 @@ class Pelayan extends Controller {
 
         $data = [
             'layout' => 'pelayan', 'bodyClass' => 'pl-body',
-            'title' => 'Pelayan', 'css' => ['pelayan'], 'js' => ['pelayan'],
+            'title' => 'Pelayan', 'css' => ['pelayan'], 'js' => ['live', 'pelayan'],
             'profil' => $pelayan->profil(), 'n' => $this->hitung($plData['tables']),
             'plData' => $plData + ['url' => [
                 'data' => url('pelayan/data'), 'status' => url('pelayan/status'),

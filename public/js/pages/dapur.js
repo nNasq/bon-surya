@@ -137,8 +137,24 @@
 
   load(init); render(); renderStok(); tick();
   setInterval(tick, 1000);
-  setInterval(async () => {
-    if (busy || document.hidden) return;
-    try { load(await call(URL_.data)); render(); renderStok(); } catch (err) { /* coba lagi */ }
-  }, 4000);
+
+  /* Auto-refresh: pesanan baru dari pelanggan muncul sendiri + bunyi & notifikasi */
+  const dikenal = new Set(orders.map(o => o.id));
+  Live.start({
+    every: 3000,
+    skip: () => busy,
+    run: async signal => {
+      const res = await fetch(URL_.data, { cache: 'no-store', signal, headers: { 'Accept': 'application/json' } });
+      const d = await res.json();
+      if (!d.ok) throw new Error(d.error || 'Gagal');
+      if (busy) return;
+      load(d); render(); renderStok();
+      const baru = orders.filter(o => !dikenal.has(o.id));
+      orders.forEach(o => dikenal.add(o.id));
+      if (baru.length) {
+        Live.beep();
+        toast('Pesanan baru: ' + baru.map(o => 'Meja ' + o.meja).join(', '), 6000);
+      }
+    }
+  });
 })();

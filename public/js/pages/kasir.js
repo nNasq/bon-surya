@@ -361,16 +361,14 @@
       '</span><span style="opacity:.75">' + esc(q.label) + ' · ' + esc(q.jam) + '</span></div>').join('');
   }
 
-  let polling = false;
-  async function segarkan() {
-    if (polling || paying || document.hidden) return;
-    polling = true;
-    try {
-      const res = await fetch(data.data, { cache: 'no-store', headers: { 'Accept': 'application/json' } });
+  async function segarkan(signal) {
+    {
+      const res = await fetch(data.data, { cache: 'no-store', signal, headers: { 'Accept': 'application/json' } });
       const d = await res.json();
       if (!d.ok) throw new Error('gagal');
 
-      const baru = [];
+      if (paying) return;                  // jangan ganggu saat pembayaran sedang diproses
+      const baru = [], masuk = [];
       const ids = new Set(d.orders.map(o => o.id));
       let curHilang = false;
 
@@ -386,7 +384,7 @@
       d.orders.forEach(n => {
         const o = orders.find(x => x.id === n.id);
         if (o) Object.assign(o, n, { diskon: o.diskon });
-        else { orders.push(n); if (n.debit) baru.push(n); }
+        else { orders.push(n); if (n.debit) baru.push(n); else masuk.push(n); }
       });
       orders.sort((a, b) => d.orders.findIndex(x => x.id === a.id) - d.orders.findIndex(x => x.id === b.id));
       Object.assign(shift, d.shift);
@@ -403,12 +401,15 @@
         beep();
         toast(baru.map(o => 'Meja ' + o.meja + ' memilih bayar DEBIT (' + rp(calc(o).total) + ') — bawa mesin EDC ke meja').join(' | '), 9000);
         if (!cur) select(baru[0].id);
+      } else if (masuk.length) {
+        beep();
+        toast('Tagihan baru: ' + masuk.map(o => 'Meja ' + o.meja + ' (' + rp(calc(o).total) + ')').join(' | '), 6000);
       }
-    } catch (err) { /* koneksi terputus sesaat: coba lagi pada putaran berikutnya */ }
-    polling = false;
+      if (!cur && orders.length) select(orders[0].id);
+    }
   }
-  setInterval(segarkan, 5000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkan(); });
+  /* Auto-refresh: tagihan baru, pembayaran QRIS/debit, dan pesanan yang lunas di tempat lain muncul sendiri */
+  Live.start({ every: 4000, skip: () => paying, run: segarkan });
 
   renderStats();
   renderDebitBox();
