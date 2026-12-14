@@ -31,10 +31,6 @@
       <article class="ks-card ks-detail" id="detailCard">
         <div id="detailBody"></div>
         <p class="ks-empty" id="detailEmpty" hidden>Semua tagihan sudah lunas.</p>
-        <div class="ks-actions" id="detailActions">
-          <button class="ks-btn-out" id="btnEdit">Edit Pesanan</button>
-          <button class="ks-btn-out" id="btnDiskon">Tambah Diskon</button>
-        </div>
       </article>
     </section>
 
@@ -75,22 +71,6 @@
     </section>
     </div>
   </main>
-</div>
-
-<div class="modal fade ks-modal" id="dlgDiskon" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <form id="frmDiskon" novalidate>
-        <div class="modal-body">
-          <h3>Tambah Diskon</h3>
-          <p>Diskon dihitung dari subtotal sebelum PB1. Bila pelanggan memakai voucher, diskon ini ditambahkan di atas potongan voucher.</p>
-          <div class="ks-chips" id="dPreset"><button type="button" data-p="0">0%</button><button type="button" data-p="5">5%</button><button type="button" data-p="10">10%</button><button type="button" data-p="15">15%</button><button type="button" data-p="20">20%</button></div>
-          <label>Persen (0–100)<input class="ks-input" type="number" id="dPct" min="0" max="100" step="1" value="0"></label>
-          <div class="ks-actions"><button type="button" class="ks-btn-out" data-bs-dismiss="modal">Batal</button><button type="submit" class="ks-pay-btn">Terapkan</button></div>
-        </div>
-      </form>
-    </div>
-  </div>
 </div>
 
 <script type="application/json" id="ksData"><?= json_encode($ksData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

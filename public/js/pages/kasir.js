@@ -80,7 +80,6 @@
   function renderDetail() {
     const has = !!cur;
     $('#detailBody').hidden = !has;
-    $('#detailActions').hidden = !has;
     $('#detailEmpty').hidden = has;
     $('#payCard').hidden = !has;
     if (!has) return;
@@ -250,29 +249,6 @@
     if (!b) return;
     cash = +b.dataset.v;
     renderPay();
-  });
-
-  $('#btnEdit').addEventListener('click', () => toast('Edit pesanan belum tersedia'));
-
-  const dlg = bootstrap.Modal.getOrCreateInstance($('#dlgDiskon'));
-  $('#btnDiskon').addEventListener('click', () => {
-    $('#dPct').value = cur.diskon;
-    dlg.show();
-  });
-  $('#dPreset').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (b) $('#dPct').value = b.dataset.p;
-  });
-  $('#frmDiskon').addEventListener('submit', e => {
-    e.preventDefault();
-    if (!cur) return;
-    cur.diskon = Math.max(0, Math.min(100, parseInt($('#dPct').value, 10) || 0));
-    resetCash();
-    renderQueue();
-    renderDetail();
-    renderPay();
-    toast('Diskon ' + cur.diskon + '% diterapkan');
-    dlg.hide();
   });
 
   let paying = false;
