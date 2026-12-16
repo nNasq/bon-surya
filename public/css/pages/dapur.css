@@ -25,10 +25,10 @@ body.dp-body { background: #fff; color: var(--dp-dark); }
 .dp-main { padding: 28px clamp(16px, 2.4vw, 40px) 48px; }
 .dp-col { min-width: 0; }
 .dp-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.dp-h h2 { font-size: 17px; font-weight: 700; text-transform: uppercase; color: var(--dp-amber); }
-.dp-h--siap h2 { color: var(--dp-teal); }
+.dp-h h2 { font-size: 17px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--dp-maroon); padding-left: 12px; border-left: 5px solid var(--dp-orange); line-height: 1.2; }
+.dp-h--siap h2 { color: #0b6b59; border-left-color: var(--dp-teal); }
 .dp-count { background: var(--dp-orange); color: var(--dp-dark); font-weight: 700; border-radius: 999px; min-width: 40px; text-align: center; padding: 4px 14px; }
-.dp-count--siap { background: var(--dp-mint); border: 1px solid #bfeee0; }
+.dp-count--siap { background: var(--dp-mint); border: 2px solid var(--dp-teal); color: #0b6b59; }
 .dp-list { display: flex; flex-direction: column; gap: 18px; }
 
 .dp-card { background: var(--dp-dark); color: var(--dp-cream); border-radius: 26px; overflow: hidden; border: 3px solid transparent; }
@@ -57,8 +57,8 @@ body.dp-body { background: #fff; color: var(--dp-dark); }
 .dp-btn--done { border: 2px solid var(--dp-amber); color: var(--dp-amber); }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--dp-yellow); outline-offset: 2px; }
 
-.dp-hint { margin-top: 18px; border: 2px dashed var(--dp-dark); border-radius: 22px; padding: 22px; color: #7a6a63; font-size: 15px; line-height: 1.6; }
-.dp-empty { border: 2px dashed #e0d2cb; border-radius: 22px; padding: 26px; text-align: center; color: #9a8a83; }
+.dp-hint { margin-top: 18px; border: 2px dashed var(--dp-dark); border-radius: 22px; padding: 22px; color: #4a3b35; font-size: 15px; line-height: 1.6; }
+.dp-empty { border: 2px dashed #c9b3a9; border-radius: 22px; padding: 26px; text-align: center; color: #5f4a41; }
 
 @media (max-width: 1100px) {
   .dp-pills { margin-left: 0; width: 100%; }

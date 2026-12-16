@@ -27,7 +27,7 @@ body.ks-body { background: #fff; color: var(--ks-dark); }
 .ks-main { padding: 28px clamp(16px, 2.4vw, 40px) 48px; }
 .ks-col { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .ks-h { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
-.ks-h h2 { font-size: 17px; font-weight: 700; letter-spacing: .01em; text-transform: uppercase; color: var(--ks-amber); }
+.ks-h h2 { font-size: 17px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ks-maroon); padding-left: 12px; border-left: 5px solid var(--ks-orange); line-height: 1.2; }
 .ks-count { background: var(--ks-orange); color: var(--ks-dark); font-weight: 700; border-radius: 999px; min-width: 40px; text-align: center; padding: 4px 14px; }
 
 .ks-card { background: var(--ks-dark); color: var(--ks-cream); border-radius: 26px; padding: 26px; }
