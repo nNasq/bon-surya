@@ -50,7 +50,7 @@
         </div>
 
         <div id="splitBox" hidden>
-          <h4>Split Bill</h4>
+          <h4>Kalkulator Split Bill</h4>
           <div class="ks-split">
             <div class="ks-stepper"><button id="spMin" aria-label="Kurangi">−</button><b id="spN">2</b><button id="spPlus" aria-label="Tambah">+</button></div>
             <p><span id="spInfo"></span><b id="spShare"></b></p>

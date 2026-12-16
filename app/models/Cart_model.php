@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 class Cart_model
@@ -62,7 +63,10 @@ class Cart_model
             }
         }
         return [
-            'mid' => $mid, 'r' => $r, 'a' => $picked, 'extra' => $extra,
+            'mid' => $mid,
+            'r' => $r,
+            'a' => $picked,
+            'extra' => $extra,
             'label' => implode(' • ', $label),
             'note'  => mb_substr(trim(strip_tags($note)), 0, 100),
         ];
@@ -141,10 +145,17 @@ class Cart_model
             $nth[$mid] = ($nth[$mid] ?? 0) + 1;
             $unit = (int) $m['harga'] + (int) $c['extra'];
             $rows[] = [
-                'lid' => (string) $lid, 'm' => $m, 'mid' => $mid, 'no' => $nth[$mid],
-                'qty' => 1, 'unit' => $unit, 'sum' => $unit,
-                'label' => $c['label'] ?: (string) $m['opsi'], 'note' => $c['note'],
-                'r' => (int) $c['r'], 'a' => $c['a'],
+                'lid' => (string) $lid,
+                'm' => $m,
+                'mid' => $mid,
+                'no' => $nth[$mid],
+                'qty' => 1,
+                'unit' => $unit,
+                'sum' => $unit,
+                'label' => $c['label'] ?: (string) $m['opsi'],
+                'note' => $c['note'],
+                'r' => (int) $c['r'],
+                'a' => $c['a'],
             ];
         }
         return $rows;
@@ -176,8 +187,16 @@ class Cart_model
 
         $pajak = (int) round(($subtotal - $diskon) * PAJAK_SERVIS);   // PB1 dihitung setelah diskon (sama dengan kasir)
         $total = bulatkan($subtotal - $diskon + $pajak);              // total akhir selalu kelipatan PEMBULATAN
-        return ['items' => $items, 'subtotal' => $subtotal, 'diskon' => $diskon, 'voucher' => $voucher, 'voucher_gagal' => $gagal,
-                'pajak' => $pajak, 'pembulatan' => $total - ($subtotal - $diskon + $pajak), 'total' => $total];
+        return [
+            'items' => $items,
+            'subtotal' => $subtotal,
+            'diskon' => $diskon,
+            'voucher' => $voucher,
+            'voucher_gagal' => $gagal,
+            'pajak' => $pajak,
+            'pembulatan' => $total - ($subtotal - $diskon + $pajak),
+            'total' => $total
+        ];
     }
 
     /** Pakai kode voucher pada keranjang. Mengembalikan ['ok' => bool, 'error'? , 'voucher'? , 'diskon'?]. */
@@ -303,8 +322,19 @@ class Cart_model
                                          status_order, payment_status, paid_at, voucher_id, voucher_code, voucher_discount)
                  VALUES (?, ?, ?, 'dine_in', ?, ?, ?, ?, 'confirmed', ?, " . ($lunas ? 'CURRENT_TIMESTAMP' : 'NULL') . ', ?, ?, ?)
                  RETURNING id',
-                [$code, $cs['id'], $cs['table_id'], $sum['subtotal'], $sum['diskon'], $sum['pajak'], $sum['total'], $lunas ? 'paid' : 'unpaid',
-                 $v !== null ? $v['id'] : null, $v !== null ? $v['kode'] : null, $sum['diskon']]
+                [
+                    $code,
+                    $cs['id'],
+                    $cs['table_id'],
+                    $sum['subtotal'],
+                    $sum['diskon'],
+                    $sum['pajak'],
+                    $sum['total'],
+                    $lunas ? 'paid' : 'unpaid',
+                    $v !== null ? $v['id'] : null,
+                    $v !== null ? $v['kode'] : null,
+                    $sum['diskon']
+                ]
             );
 
             if (!empty($_SESSION['loyalty'])) {
@@ -378,8 +408,14 @@ class Cart_model
         if ($tahan) {
             $_SESSION['order_prev'] = $_SESSION['order'] ?? null;     // dipulihkan bila pesanan tunai dibatalkan
         }
-        $_SESSION['order'] = ['id' => $orderId, 'lines' => $lines, 'sum' => $sum, 'ref' => '#' . $code,
-                              'metode' => $metode, 'jam' => date('H:i')] + ($tahan ? ['menunggu' => true] : []);
+        $_SESSION['order'] = [
+            'id' => $orderId,
+            'lines' => $lines,
+            'sum' => $sum,
+            'ref' => '#' . $code,
+            'metode' => $metode,
+            'jam' => date('H:i')
+        ] + ($tahan ? ['menunggu' => true] : []);
         if (!$tahan) {
             $_SESSION['cart'] = [];
             unset($_SESSION['ref'], $_SESSION['pay_until'], $_SESSION['voucher'], $_SESSION['loyalty']);
@@ -521,42 +557,62 @@ class Cart_model
 
         /* Satu baris database = 1 porsi; porsi identik (menu, opsi, catatan, harga) digabung jadi qty */
         $lines = [];
-        foreach (db_all(
-            "SELECT i.id, MAX(m.name) AS menu_name, i.price, i.notes,
+        foreach (
+            db_all(
+                "SELECT i.id, MAX(m.name) AS menu_name, i.price, i.notes,
                     COALESCE(SUM(oo.extra_price), 0) AS extra, STRING_AGG(oo.option_name, ', ') AS opsi
                FROM pbl_order_items i
                LEFT JOIN pbl_menu m ON m.id = i.menu_id
                LEFT JOIN pbl_order_item_options oo ON oo.order_item_id = i.id
               WHERE i.order_id = ? AND i.item_status <> 'cancelled'
               GROUP BY i.id ORDER BY i.id",
-            [$orderId]
-        ) as $r) {
+                [$orderId]
+            ) as $r
+        ) {
             $unit = (int) $r['price'] + (int) $r['extra'];
             $key  = $r['menu_name'] . '|' . $r['opsi'] . '|' . $r['notes'] . '|' . $unit;
-            $lines[$key] ??= ['nama' => (string) $r['menu_name'], 'opsi' => (string) ($r['opsi'] ?? ''),
-                              'note' => (string) ($r['notes'] ?? ''), 'unit' => $unit, 'qty' => 0];
+            $lines[$key] ??= [
+                'nama' => (string) $r['menu_name'],
+                'opsi' => (string) ($r['opsi'] ?? ''),
+                'note' => (string) ($r['notes'] ?? ''),
+                'unit' => $unit,
+                'qty' => 0
+            ];
             $lines[$key]['qty']++;
         }
 
         $label = ['cash' => 'Tunai', 'qris' => 'QRIS', 'card' => 'Kartu Debit'];
         $bayar = [];
-        foreach (db_all(
-            "SELECT payment_method, amount_paid, change_amount FROM pbl_payments
+        foreach (
+            db_all(
+                "SELECT payment_method, amount_paid, change_amount FROM pbl_payments
               WHERE order_id = ? AND payment_status = 'paid' ORDER BY id",
-            [$orderId]
-        ) as $p) {
-            $bayar[] = ['via' => $label[$p['payment_method']] ?? (string) $p['payment_method'],
-                        'nominal' => (int) $p['amount_paid'] - (int) $p['change_amount'],
-                        'diterima' => (int) $p['amount_paid'], 'kembali' => (int) $p['change_amount']];
+                [$orderId]
+            ) as $p
+        ) {
+            $bayar[] = [
+                'via' => $label[$p['payment_method']] ?? (string) $p['payment_method'],
+                'nominal' => (int) $p['amount_paid'] - (int) $p['change_amount'],
+                'diterima' => (int) $p['amount_paid'],
+                'kembali' => (int) $p['change_amount']
+            ];
         }
 
         return [
-            'kode' => (string) $o['order_code'], 'kasir' => (string) ($o['kasir'] ?? ''), 'meja' => (string) ($o['table_number'] ?? '-'),
-            'dibuat' => strtotime((string) $o['created_at']), 'lunasPada' => $o['paid_at'] ? strtotime((string) $o['paid_at']) : null,
-            'subtotal' => (int) $o['subtotal'], 'diskon' => (int) ($o['discount'] ?? 0),
-            'voucher' => (string) ($o['voucher_code'] ?? ''), 'voucherDiskon' => (int) ($o['voucher_discount'] ?? 0),
-            'pajak' => (int) $o['pb1'], 'total' => (int) $o['total_price'],
-            'bayar' => (string) $o['payment_status'], 'lines' => array_values($lines), 'pembayaran' => $bayar,
+            'kode' => (string) $o['order_code'],
+            'kasir' => (string) ($o['kasir'] ?? ''),
+            'meja' => (string) ($o['table_number'] ?? '-'),
+            'dibuat' => strtotime((string) $o['created_at']),
+            'lunasPada' => $o['paid_at'] ? strtotime((string) $o['paid_at']) : null,
+            'subtotal' => (int) $o['subtotal'],
+            'diskon' => (int) ($o['discount'] ?? 0),
+            'voucher' => (string) ($o['voucher_code'] ?? ''),
+            'voucherDiskon' => (int) ($o['voucher_discount'] ?? 0),
+            'pajak' => (int) $o['pb1'],
+            'total' => (int) $o['total_price'],
+            'bayar' => (string) $o['payment_status'],
+            'lines' => array_values($lines),
+            'pembayaran' => $bayar,
         ];
     }
 
@@ -580,7 +636,7 @@ class Cart_model
         }
         /* 1 dimasak · 2 siap diantar · 3 sedang diantar · 4 selesai */
         $stage = ($c['new'] + $c['cooking'] + $c['ready'] === 0 && $c['served'] > 0) ? 4
-               : ($c['ready'] > 0 && $c['new'] + $c['cooking'] === 0 ? ($jalan === $c['ready'] ? 3 : 2) : 1);
+            : ($c['ready'] > 0 && $c['new'] + $c['cooking'] === 0 ? ($jalan === $c['ready'] ? 3 : 2) : 1);
         return ['stage' => $stage, 'masak' => $c['cooking'] > 0, 'bayar' => (string) $o['payment_status'], 'batal' => $o['status_order'] === 'cancelled'];
     }
 }
